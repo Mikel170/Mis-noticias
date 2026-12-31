@@ -74,6 +74,8 @@ def leer_feed(f, confiables=()):
         d = fecha(c.get("pubDate") or c.get("published") or c.get("updated"))
         if not titulo or not link.startswith(("http://", "https://")) or d is None or es_ruido(titulo, link):
             continue
+        if f.get("solo") and not any(parte in link for parte in f["solo"]):
+            continue
         medio, resumen = f["medio"], limpiar(c.get("description") or c.get("summary"))[:280]
         if medio == "Google News":
             if confiables and not confiable(origen, confiables):
@@ -248,6 +250,12 @@ def historia_exterior(simbolo, clave, ahora):
     return referencias(filas, ahora, paso=1)
 
 
+def serie_con_hoy(h, hoy, precio):
+    """El gráfico semanal termina en el precio de hoy, no en el cierre de la semana pasada."""
+    serie = [p for p in h.get("serie") or [] if p["fecha"] < (h.get("dia_hist") or hoy)]
+    return serie + [{"fecha": hoy, "v": round(precio, 2)}] if serie else []
+
+
 def acciones_exterior(cfg, previo, ahora):
     grupos = cfg.get("exterior") or {}
     if not grupos:
@@ -280,7 +288,7 @@ def acciones_exterior(cfg, previo, ahora):
             else:
                 sin_precio.append(simbolo)
                 continue
-            items.append({**{k: h.get(k) for k in ("mes", "anio", "doce", "dia_hist")}, "serie": h.get("serie") or [],
+            items.append({**{k: h.get(k) for k in ("mes", "anio", "doce", "dia_hist")}, "serie": serie_con_hoy(h, hoy, precio),
                           "simbolo": simbolo, "nombre": nombre, "precio": precio, "var": var})
         if items:
             exterior.append({"grupo": grupo, "lista": items})
