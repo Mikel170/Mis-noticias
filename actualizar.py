@@ -1,5 +1,5 @@
 """Junta titulares y cotizaciones y escribe sitio/data.json. Solo librería estándar."""
-import html, json, os, re, unicodedata, urllib.error, urllib.parse, urllib.request
+import html, json, os, re, time, unicodedata, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -45,7 +45,7 @@ def seccion_por_url(link):
 
 RUIDO = re.compile(r"(d[oó]lar|euro|peso)\b.{0,40}\b(en|a) (canad[aá]|colombia|m[eé]xico|per[uú]|chile|uruguay|paraguay|bolivia|guatemala|honduras|costa rica|nicaragua|rep[uú]blica dominicana|venezuela|ecuador|estados unidos|espa[nñ]a)\b|hor[oó]scopo|quiniela|loter[ií]a|resultados del sorteo", re.I)
 NOMBRES = {"Ambito": "Ámbito", "ambito.com": "Ámbito", "El Cronista": "Cronista", "LA NACION": "La Nación", "La Nacion": "La Nación"}
-RUTAS_AJENAS = re.compile(r"infobae\.com/(colombia|peru|mexico)/")
+RUTAS_AJENAS = re.compile(r"infobae\.com/(colombia|peru|mexico|espana)/")
 
 
 def es_ruido(titulo, link):
@@ -205,11 +205,8 @@ def publicado(archivo):
         return None
 
 
-def historia_accion(simbolo, ahora):
-    """Precios de referencia (hace un mes, fin del año pasado, hace un año) y serie para el gráfico."""
-    filas = json.loads(bajar(f"https://data912.com/historical/stocks/{simbolo}", espera=40))
-    hoy = ahora.date().isoformat()
-    filas = sorted((f["date"], f["c"]) for f in filas if f.get("c") and f["date"] < hoy)
+def referencias(filas, ahora, paso=5):
+    """De una lista de (fecha, cierre): precios de hace un mes, fin del año pasado y hace un año."""
     anio = [f for f in filas if f[0] >= (ahora - timedelta(days=366)).date().isoformat()]
     if len(anio) < 30:
         raise ValueError("historial corto")
@@ -220,25 +217,91 @@ def historia_accion(simbolo, ahora):
         previas = [f for f in filas if f[0] <= limite]
         return previas[-1][1] if previas and not any(c > previas[-1][0] for c in cortes) else None
 
-    serie = anio[::-5][::-1]
     return {"mes": base((ahora - timedelta(days=30)).date().isoformat()),
             "anio": base(f"{ahora.year - 1}-12-31"),
             "doce": base((ahora - timedelta(days=365)).date().isoformat()),
-            "serie": [{"fecha": d, "v": c} for d, c in serie]}
+            "serie": [{"fecha": d, "v": round(c, 2)} for d, c in anio[::-paso][::-1]]}
 
 
-def acciones(cfg, ahora):
+def ajustar_splits(filas, splits):
+    """Divide los precios anteriores a un split conocido, solo si la fuente no lo hizo ya."""
+    for dia, partes in splits:
+        antes = [f for f in filas if f[0] < dia]
+        despues = [f for f in filas if f[0] >= dia]
+        if antes and despues and despues[0][1] / antes[-1][1] < 0.6:
+            filas = [(d, c / partes) for d, c in antes] + despues
+    return filas
+
+
+def historia_accion(simbolo, splits, ahora):
+    filas = json.loads(bajar(f"https://data912.com/historical/stocks/{simbolo}", espera=40))
+    hoy = ahora.date().isoformat()
+    return referencias(ajustar_splits(sorted((f["date"], f["c"]) for f in filas if f.get("c") and f["date"] < hoy), splits), ahora)
+
+
+def historia_exterior(simbolo, clave, ahora):
+    """Cierres semanales en dólares, ajustados por splits y dividendos (API oficial de Alpha Vantage)."""
+    url = ("https://www.alphavantage.co/query?function=TIME_SERIES_WEEKLY_ADJUSTED"
+           f"&symbol={urllib.parse.quote(simbolo)}&apikey={urllib.parse.quote(clave)}")
+    semanas = json.loads(bajar(url, espera=40))["Weekly Adjusted Time Series"]
+    filas = sorted((d, float(v["5. adjusted close"])) for d, v in semanas.items() if d < ahora.date().isoformat())
+    return referencias(filas, ahora, paso=1)
+
+
+def acciones_exterior(cfg, previo, ahora):
+    grupos = cfg.get("exterior") or {}
+    if not grupos:
+        return [], []
+    vivo, fallas = {}, []
+    for panel in ("usa_stocks", "usa_adrs"):
+        try:
+            vivo.update({x["symbol"]: x for x in json.loads(bajar(f"https://data912.com/live/{panel}"))})
+        except Exception as e:
+            fallas.append(f"Precios de afuera ({panel}): {type(e).__name__}")
+    clave = os.environ.get("ALPHAVANTAGE_API_KEY", "").strip()
+    hoy = ahora.date().isoformat()
+    antes = {x["simbolo"]: x for g in previo.get("exterior", []) for x in g["lista"]}
+    exterior, sin_precio, sin_historial = [], [], []
+    for grupo, nombres in grupos.items():
+        items = []
+        for simbolo, nombre in nombres.items():
+            v, h = vivo.get(simbolo), antes.get(simbolo, {})
+            # Una consulta por acción y por día: el plan gratis permite 25 diarias.
+            if clave and h.get("dia_hist") != hoy:
+                try:
+                    time.sleep(13)
+                    h = {**h, **historia_exterior(simbolo, clave, ahora), "dia_hist": hoy}
+                except Exception:
+                    sin_historial.append(simbolo)
+            if v and v.get("c"):
+                precio, var = v["c"], v.get("pct_change")
+            elif h.get("precio"):
+                precio, var = h["precio"], h.get("var")
+            else:
+                sin_precio.append(simbolo)
+                continue
+            items.append({**{k: h.get(k) for k in ("mes", "anio", "doce", "dia_hist")}, "serie": h.get("serie") or [],
+                          "simbolo": simbolo, "nombre": nombre, "precio": precio, "var": var})
+        if items:
+            exterior.append({"grupo": grupo, "lista": items})
+    if sin_precio:
+        fallas.append("Acciones de afuera sin precio: " + ", ".join(sin_precio))
+    if sin_historial:
+        fallas.append("Sin historial: " + ", ".join(sin_historial))
+    return exterior, fallas
+
+
+def acciones_argentinas(cfg, previo, ahora):
     nombres = cfg.get("acciones") or {}
     if not nombres:
-        return None, []
-    previo = (publicado("data.json") or {}).get("acciones") or {}
+        return [], []
     try:
         vivo = {x["symbol"]: x for x in json.loads(bajar("https://data912.com/live/arg_stocks"))}
     except Exception as e:
-        return previo or None, [f"Acciones: {type(e).__name__}"]
+        return previo.get("lista", []), [f"Acciones argentinas: {type(e).__name__}"]
     # El historial es pesado: se pide una vez por día y después se reutiliza.
     hoy = ahora.date().isoformat()
-    guardadas = {x["simbolo"]: x for x in previo.get("lista", []) if x.get("dia_hist") == hoy}
+    guardadas = {x["simbolo"]: x for x in previo.get("lista", []) if x.get("dia_hist") == hoy and x.get("anio")}
     lista, fallas = [], []
     for simbolo, nombre in nombres.items():
         v = vivo.get(simbolo)
@@ -248,13 +311,21 @@ def acciones(cfg, ahora):
         h = guardadas.get(simbolo)
         if not h:
             try:
-                h = {**historia_accion(simbolo, ahora), "dia_hist": hoy}
+                h = {**historia_accion(simbolo, cfg.get("splits", {}).get(simbolo, []), ahora), "dia_hist": hoy}
             except Exception as e:
                 fallas.append(f"{simbolo} historial: {type(e).__name__}")
                 h = {"mes": None, "anio": None, "doce": None, "serie": []}
         lista.append({**{k: h.get(k) for k in ("mes", "anio", "doce", "serie", "dia_hist")},
                       "simbolo": simbolo, "nombre": nombre, "precio": v["c"], "var": v.get("pct_change")})
-    return {"consultado": ahora.isoformat(), "lista": lista}, fallas
+    return lista, fallas
+
+
+def acciones(cfg, ahora):
+    previo = (publicado("data.json") or {}).get("acciones") or {}
+    lista, fallas = acciones_argentinas(cfg, previo, ahora)
+    exterior, otras = acciones_exterior(cfg, previo, ahora)
+    return {"consultado": ahora.isoformat(), "lista": lista, "exterior": exterior,
+            "historial_afuera": bool(os.environ.get("ALPHAVANTAGE_API_KEY", "").strip())}, fallas + otras
 
 
 def turno(ahora):
