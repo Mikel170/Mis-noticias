@@ -296,6 +296,7 @@ function dibujar() {
   } else if (actual) {
     v.append(el("h2", actual.nombre));
     if (id === "finanzas") v.append(mercado());
+    if (id === "agro") v.append(granos());
     v.append(...porDias(actual));
   } else {
     if (visible("cotizaciones")) v.append(mercado());
@@ -398,13 +399,30 @@ function tablaAcciones() {
   return caja;
 }
 
+/* ---------- granos ---------- */
+function granos() {
+  const caja = el("div"), lista = datos.granos?.lista || [];
+  if (!lista.length) return caja;
+  caja.append(el("h2", "Granos en Rosario ($ por tonelada)"), el("p", "Tocá un grano para ver su gráfico y el precio de cada día.", "mu"));
+  for (const x of lista) {
+    const nombre = (x.usd ? "US$ " + num(x.usd) + " · " : "") + "rueda del " + x.dia.split("-").reverse().join("/");
+    caja.append(tarjeta({...x, nombre}, "$", "grano" + x.simbolo));
+  }
+  const fuente = el("p", "Precio de pizarra de la Cámara Arbitral de Cereales, vía ", "mu");
+  fuente.append(enlace("granos.ar", "https://granos.ar/"), ". Sin operaciones, la pizarra puede ser estimada. Al productor se le descuentan flete y comisiones.");
+  const hacienda = el("p", "Hacienda: ", "mu"); hacienda.append(enlace("ver el Índice Novillo (INMAG) de Cañuelas →", "https://www.consignatarias.com.ar/mercado/inmag"));
+  caja.append(fuente, hacienda, el("h2", "Noticias del agro"));
+  return caja;
+}
+
 /* ---------- inflación ---------- */
 const inflacion = el("div");
 const mes = f => { const t = new Date(f.slice(0, 7) + "-15T12:00:00").toLocaleDateString("es-AR", {month:"long", year:"numeric"}); return t[0].toUpperCase() + t.slice(1); };
 const acumulado = lista => (lista.reduce((t, x) => t * (1 + x.valor / 100), 1) - 1) * 100;
 async function cargarInflacion() {
   let d;
-  try { d = await traer("https://api.argentinadatos.com/v1/finanzas/indices/inflacion"); d = d.slice(-120); }
+  let todo;
+  try { todo = await traer("https://api.argentinadatos.com/v1/finanzas/indices/inflacion"); d = todo.slice(-120); }
   catch { if (!inflacion.children.length) inflacion.append(el("p", "No se pudo cargar la inflación. Probá más tarde.")); return; }
   if (inflacion.dataset.hasta === d.at(-1).fecha) return;
   inflacion.dataset.hasta = d.at(-1).fecha; inflacion.replaceChildren();
@@ -430,7 +448,117 @@ async function cargarInflacion() {
   fila.append(monto, desde, el("span", "→"), hasta);
   calc.append(fila, res, el("div", "Toma la inflación de los meses posteriores al de origen, hasta el mes final inclusive. Es orientativo: un contrato o un juicio pueden fijar otro índice o tasa.", "mu"));
   calcular();
-  inflacion.append(grilla, el("h2", "Variación mensual (%)"), barras, el("h2", "Actualizar un monto"), calc, el("p", "Fuente: INDEC, vía ArgentinaDatos. Verificá en indec.gob.ar antes de usar la cifra en un escrito.", "mu"));
+  inflacion.append(grilla, el("h2", "Variación mensual (%)"), barras, el("h2", "Actualizar un monto"), calc, el("p", "Fuente: INDEC, vía ArgentinaDatos. Verificá en indec.gob.ar antes de usar la cifra en un escrito.", "mu"),
+    porAnio(todo), bloque("Dólar contra inflación (12 meses)", caja => dolarInflacion(caja, d)), bloque("Riesgo país", riesgoPais), bloque("Actividad económica (EMAE)", actividad),
+    bloque("Plazo fijo contra inflación", caja => plazoFijo(caja, d)), bloque("Salarios contra inflación", caja => salarios(caja, d)),
+    bloque("UVA", uva), bloque("Expectativas de inflación (REM)", caja => expectativas(caja, d)));
+}
+function tabla(filas) {
+  const t = el("div", null, "c");
+  for (const [a, b] of filas) { const f = el("div", null, "cab"); f.append(el("span", a), el("b", b)); t.append(f); }
+  return t;
+}
+const firmado = v => (v > 0 ? "+" : "") + num(v, 1) + "%";
+function porAnio(todo) {
+  const caja = el("div"), ultimo = +todo.at(-1).fecha.slice(0, 4), filas = [];
+  for (let a = ultimo; a > ultimo - 8; a--) {
+    const m = todo.filter(x => x.fecha.startsWith(String(a)));
+    if (m.length) filas.push([a + (m.length < 12 ? " (" + m.length + " meses)" : ""), num(acumulado(m), 1) + "%"]);
+  }
+  caja.append(el("h2", "Inflación año por año"), tabla(filas));
+  return caja;
+}
+// Cada bloque se carga por su cuenta: si una fuente falla, los demás siguen.
+function bloque(titulo, llenar) {
+  const caja = el("div"), cuerpo = el("div", null, "mu"); cuerpo.textContent = "Cargando…";
+  caja.append(el("h2", titulo), cuerpo);
+  llenar(cuerpo).catch(() => cuerpo.textContent = "No se pudo cargar. Probá más tarde.");
+  return caja;
+}
+async function dolarInflacion(caja, d) {
+  const fin = d.at(-1).fecha.slice(0, 7), inicio = d.at(-13).fecha.slice(0, 7), inf = acumulado(d.slice(-12));
+  const filas = [["Inflación", firmado(inf)]], reales = [];
+  for (const [casa, nombre] of [["oficial", "Dólar oficial"], ["blue", "Dólar blue"]]) {
+    const h = await traer("https://api.argentinadatos.com/v1/cotizaciones/dolares/" + casa);
+    const cierre = m => h.filter(x => x.fecha.startsWith(m)).at(-1)?.venta;
+    const v = (cierre(fin) / cierre(inicio) - 1) * 100;
+    if (!isFinite(v)) throw new Error("sin datos");
+    filas.push([nombre, firmado(v)]);
+    reales.push(nombre + ": " + firmado(((1 + v / 100) / (1 + inf / 100) - 1) * 100) + " contra los precios");
+  }
+  caja.className = ""; caja.replaceChildren(tabla(filas), el("p", reales.join(" · ") + ". Un número negativo significa que tener esos billetes quietos perdió poder de compra en pesos.", "mu"),
+    el("p", "De " + mes(inicio + "-01") + " a " + mes(fin + "-01") + ", comparando el último precio de venta de cada mes.", "mu"));
+}
+async function riesgoPais(caja) {
+  const h = (await traer("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais")).map(x => ({fecha:x.fecha, v:x.valor}));
+  const ult = h.at(-1), corte = new Date(ult.fecha); corte.setFullYear(corte.getFullYear() - 1);
+  const antes = h.filter(x => new Date(x.fecha) <= corte).at(-1);
+  caja.className = ""; caja.replaceChildren(tabla([["Último (" + ult.fecha.split("-").reverse().join("/") + ")", num(ult.v) + " puntos"],
+    ["Un año antes", num(antes.v) + " puntos"]]), grafico(h.filter(x => new Date(x.fecha) > corte)),
+    el("p", "Es la tasa extra que se le exige a Argentina sobre los bonos de EE.UU. (100 puntos = 1%). Más bajo es mejor.", "mu"));
+}
+const dia = f => f.slice(0, 10).split("-").reverse().join("/");
+const real = (v, inf) => ((1 + v / 100) / (1 + inf / 100) - 1) * 100;
+async function plazoFijo(caja, d) {
+  const ult = d.at(-1), bancos = (await traer("https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijo"))
+    .filter(b => b.tnaClientes > 0).sort((x, y) => y.tnaClientes - x.tnaClientes);
+  if (!bancos.length) throw new Error("sin datos");
+  const grandes = /NACION|GALICIA|SANTANDER|BBVA|MACRO|PROVINCIA DE (BUENOS|C[OÓ]RDOBA)|CIUDAD/i;
+  const lista = bancos.filter(b => grandes.test(b.entidad));
+  const filas = (lista.length ? lista : bancos).map(b => [b.entidad,
+    num(b.tnaClientes * 100, 2) + "% anual · " + num(b.tnaClientes * 3000 / 365, 2) + "% en 30 días"]);
+  caja.className = ""; caja.replaceChildren(tabla([["Inflación de " + mes(ult.fecha), num(ult.valor, 1) + "%"], ...filas]),
+    el("p", "Tasa nominal anual a 30 días para clientes, vigente hoy. Se compara con el último mes publicado, no con la inflación que viene. Confirmá la tasa en tu banco. Fuente: ArgentinaDatos.", "mu"));
+}
+async function salarios(caja, d) {
+  const serie = (await traer("https://api.argentinadatos.com/v1/finanzas/indices/salarios")).series;
+  const ult = serie.at(-1), hasta = d.filter(x => x.fecha.slice(0, 7) <= ult.periodo);
+  if (hasta.at(-1)?.fecha.slice(0, 7) !== ult.periodo) throw new Error("sin datos");
+  const doce = acumulado(hasta.slice(-12)), anio = acumulado(hasta.filter(x => x.fecha.startsWith(ult.periodo.slice(0, 4))));
+  const filas = [["Inflación a 12 meses", num(doce, 1) + "%"]];
+  for (const [k, n] of [["total","Total"], ["privadoRegistrado","Privado registrado"], ["publico","Sector público"], ["noRegistrado","No registrado"]]) {
+    const s = ult[k]; if (s?.via == null) continue;
+    filas.push([n, firmado(s.via) + " (" + firmado(real(s.via, doce)) + " real)"]);
+  }
+  caja.className = ""; caja.replaceChildren(tabla(filas),
+    el("p", "Hasta " + mes(ult.periodo + "-01") + ". \"Real\" descuenta la inflación: positivo es que ganó poder de compra. En el año: salarios " + firmado(ult.total.vacum) + " contra " + num(anio, 1) + "% de inflación. Fuente: INDEC, vía ArgentinaDatos.", "mu"));
+}
+async function uva(caja) {
+  const hoy = fechaLocal(new Date().toISOString());
+  const h = (await traer("https://api.argentinadatos.com/v1/finanzas/indices/uva")).filter(x => x.fecha <= hoy).map(x => ({fecha:x.fecha, v:x.valor}));
+  const ult = h.at(-1), hace = dias => { const c = new Date(ult.fecha); c.setDate(c.getDate() - dias); return h.filter(x => new Date(x.fecha) <= c).at(-1); };
+  caja.className = ""; caja.replaceChildren(tabla([["Valor al " + dia(ult.fecha), "$ " + num(ult.v)],
+    ["Variación en 30 días", firmado((ult.v / hace(30).v - 1) * 100)], ["Variación en 12 meses", firmado((ult.v / hace(365).v - 1) * 100)]]),
+    grafico(h.filter(x => x.fecha >= hace(365).fecha), "$"), el("p", "La UVA sigue a la inflación con algunas semanas de atraso. Se usa en créditos, plazos fijos y contratos.", "mu"));
+}
+async function expectativas(caja, d) {
+  const filas = (await traer("https://api.argentinadatos.com/v1/finanzas/rem/ultimo"))
+    .filter(x => x.muestra === "todos" && /IPC nivel general/i.test(x.indicador));
+  if (!filas.length) throw new Error("sin datos");
+  const conocido = d.at(-1).fecha.slice(0, 7);
+  const de = tipo => filas.filter(x => x.periodoTipo === tipo).sort((a, b) => String(a.periodoDesde).localeCompare(String(b.periodoDesde)));
+  const lista = [...de("mensual").filter(x => x.periodoDesde.slice(0, 7) > conocido).map(x => [mes(x.periodoDesde), num(x.mediana, 1) + "% en el mes"]),
+    ...de("proximos_12_meses").map(x => ["Próximos 12 meses", num(x.mediana, 1) + "%"]),
+    ...de("anual").map(x => ["Año " + x.periodoDesde.slice(0, 4) + " completo", num(x.mediana, 1) + "%"])];
+  const informe = String(filas[0].informe);
+  caja.className = ""; caja.replaceChildren(tabla(lista),
+    el("p", "Mediana de lo que esperan las consultoras y bancos que consulta el Banco Central. Son pronósticos, no datos. Encuesta de " + (/^\d{4}-\d{2}/.test(informe) ? mes(informe + "-01") : informe) + "; puede haber una más nueva en ", "mu"));
+  caja.lastChild.append(enlace("bcra.gob.ar", "https://www.bcra.gob.ar/"), ".");
+}
+async function actividad(caja) {
+  const r = await traer("https://apis.datos.gob.ar/series/api/series/?ids=143.3_NO_PR_2004_A_21&limit=72&sort=desc&format=json");
+  const s = new Map(r.data.map(([f, v]) => [f.slice(0, 7), v])), meses = [...s.keys()].sort();
+  const ult = meses.at(-1), menos = (m, n) => (+m.slice(0, 4) - n) + m.slice(4), filas = [];
+  filas.push([mes(ult + "-01") + " contra un año antes", firmado((s.get(ult) / s.get(menos(ult, 1)) - 1) * 100)]);
+  for (let n = 0; n < 4; n++) {
+    const anio = +ult.slice(0, 4) - n;
+    // el año en curso se compara contra los mismos meses del anterior
+    const propios = meses.filter(m => m.startsWith(String(anio)));
+    if (!propios.length || !propios.every(m => s.has(menos(m, 1)))) continue;
+    const suma = l => l.reduce((t, m) => t + s.get(m), 0);
+    filas.push([anio + (propios.length < 12 ? " (" + propios.length + " meses)" : ""), firmado((suma(propios) / suma(propios.map(m => menos(m, 1))) - 1) * 100)]);
+  }
+  caja.className = ""; caja.replaceChildren(tabla(filas), el("p", "Cuánto creció o cayó la economía respecto del período anterior. Fuente: INDEC, vía datos.gob.ar; se publica con dos meses de atraso y puede revisarse.", "mu"));
 }
 
 /* ---------- sin conexión ---------- */
