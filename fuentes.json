@@ -9,6 +9,7 @@
     {"id": "deportes", "nombre": "Deportes", "max": 6}
   ],
   "fuentes": [
+    {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/", "solo": ["/leyes-y-comentarios/", "/justicia/"]},
     {"medio": "Ámbito", "seccion": "finanzas", "url": "https://www.ambito.com/rss/pages/finanzas.xml"},
     {"medio": "Ámbito", "seccion": "auto", "url": "https://www.ambito.com/rss/pages/home.xml"},
     {"medio": "Cronista", "seccion": "auto", "url": "https://www.cronista.com/files/rss/news.xml"},
