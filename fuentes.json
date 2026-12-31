@@ -1,0 +1,22 @@
+{
+  "secciones": [
+    {"id": "finanzas", "nombre": "Finanzas Argentina", "max": 25},
+    {"id": "mundo_finanzas", "nombre": "Finanzas del mundo", "max": 15},
+    {"id": "politica", "nombre": "Política", "max": 10},
+    {"id": "mundo", "nombre": "Mundo", "max": 8},
+    {"id": "deportes", "nombre": "Deportes", "max": 6}
+  ],
+  "fuentes": [
+    {"medio": "Ámbito", "seccion": "finanzas", "url": "https://www.ambito.com/rss/pages/finanzas.xml"},
+    {"medio": "Ámbito", "seccion": "auto", "url": "https://www.ambito.com/rss/pages/home.xml"},
+    {"medio": "Cronista", "seccion": "auto", "url": "https://www.cronista.com/files/rss/news.xml"},
+    {"medio": "Infobae", "seccion": "auto", "url": "https://www.infobae.com/arc/outboundfeeds/rss/"},
+    {"medio": "Infobae", "seccion": "politica", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/politica/"},
+    {"medio": "La Nación", "seccion": "auto", "url": "https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml"},
+    {"medio": "Google News", "seccion": "finanzas", "buscar": "dólar OR merval OR bonos OR BCRA Argentina"},
+    {"medio": "Google News", "seccion": "mundo_finanzas", "buscar": "Wall Street OR \"Reserva Federal\" OR mercados globales"},
+    {"medio": "Google News", "seccion": "politica", "buscar": "gobierno OR Congreso Argentina política"},
+    {"medio": "Google News", "seccion": "mundo", "buscar": "internacional geopolítica"},
+    {"medio": "Google News", "seccion": "deportes", "buscar": "\"selección argentina\" OR Libertadores OR \"Fórmula 1\""}
+  ]
+}
