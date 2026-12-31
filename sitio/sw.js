@@ -6,7 +6,7 @@ self.addEventListener("activate", e => e.waitUntil(clients.claim()));
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   const propio = u.origin === location.origin;
-  const datos = ["dolarapi.com", "api.argentinadatos.com"].includes(u.hostname);
+  const datos = ["dolarapi.com", "api.argentinadatos.com", "apis.datos.gob.ar"].includes(u.hostname);
   if (e.request.method !== "GET" || !(propio || datos)) return;
   const clave = propio ? u.origin + u.pathname : e.request.url;
   // Primero internet; si falla, lo guardado.
