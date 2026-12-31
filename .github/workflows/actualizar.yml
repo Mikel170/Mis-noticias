@@ -1,7 +1,7 @@
 name: Actualizar noticias
 on:
   schedule:
-    - cron: "7,37 * * * *"   # cada 30 minutos
+    - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -13,13 +13,10 @@ concurrency:
   group: noticias
   cancel-in-progress: false
 jobs:
-  publicar:
+  armar:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 actualizar.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -31,8 +28,22 @@ jobs:
           if [ -f analisis.json ]; then git add analisis.json; fi
           if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 604800 ]; then date > latido.txt; git add latido.txt; fi
           git diff --cached --quiet || { git commit -m "actualización automática" && git push; }
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: sitio
-      - id: deploy
-        uses: actions/deploy-pages@v4
+
+  publicar:
+    needs: armar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.intento1.outputs.page_url || steps.intento2.outputs.page_url }}
+    steps:
+      - id: intento1
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.intento1.outcome == 'failure'
+        run: sleep 45
+      - if: steps.intento1.outcome == 'failure'
+        id: intento2
+        uses: actions/deploy-pages@v5
