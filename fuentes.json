@@ -3,13 +3,13 @@
     {"id": "finanzas", "nombre": "Finanzas Argentina", "max": 25},
     {"id": "mundo_finanzas", "nombre": "Finanzas del mundo", "max": 15},
     {"id": "agro", "nombre": "Agro", "max": 20},
-    {"id": "leyes", "nombre": "Leyes", "max": 20, "horas": 96},
+    {"id": "leyes", "nombre": "Leyes", "max": 30, "horas": 96},
     {"id": "politica", "nombre": "Política", "max": 10},
     {"id": "mundo", "nombre": "Mundo", "max": 8},
     {"id": "deportes", "nombre": "Deportes", "max": 6}
   ],
   "fuentes": [
-    {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/", "solo": ["/leyes-y-comentarios/", "/justicia/"]},
+    {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/", "fija": true, "solo": ["/leyes-y-comentarios/", "/justicia/"]},
     {"medio": "Ámbito", "seccion": "finanzas", "url": "https://www.ambito.com/rss/pages/finanzas.xml"},
     {"medio": "Ámbito", "seccion": "auto", "url": "https://www.ambito.com/rss/pages/home.xml"},
     {"medio": "Cronista", "seccion": "auto", "url": "https://www.cronista.com/files/rss/news.xml"},
