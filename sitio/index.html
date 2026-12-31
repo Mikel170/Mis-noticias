@@ -76,7 +76,6 @@ header div,main,#barra{max-width:740px}#ajustes{max-width:708px}
 <main>
 <p id="sinred" class="c" hidden></p>
 <div id="vista"></div>
-<div id="mundo-bolsa" hidden></div>
 <p class="mu" id="fallas"></p>
 </main>
 <script>
@@ -198,7 +197,7 @@ function detalle(m) {
   }
   return d;
 }
-function grafico(h) {
+function grafico(h, moneda = "") {
   const caja = el("div"), vs = h.map(p => p.v), min = Math.min(...vs), max = Math.max(...vs);
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 300 100"); svg.setAttribute("preserveAspectRatio", "none");
@@ -207,6 +206,14 @@ function grafico(h) {
   linea.setAttribute("fill", "none"); linea.setAttribute("stroke", "var(--c)"); linea.setAttribute("stroke-width", "2");
   linea.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(linea);
   const cambio = (vs.at(-1) / vs[0] - 1) * 100;
+  // tocar o pasar el mouse muestra el precio de esa fecha
+  const punto = el("div", null, "res"), marca = document.createElementNS(NS, "line");
+  marca.setAttribute("y1", "0"); marca.setAttribute("y2", "100"); marca.setAttribute("stroke", "var(--mu)"); marca.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(marca);
+  const elegir = i => { const p = h[i], x = i * 300 / Math.max(h.length - 1, 1); marca.setAttribute("x1", x); marca.setAttribute("x2", x);
+    punto.textContent = p.fecha.slice(0, 10).split("-").reverse().join("/") + " · " + (moneda ? moneda + " " : "") + num(p.v); };
+  const mover = e => { const r = svg.getBoundingClientRect(); elegir(Math.max(0, Math.min(h.length - 1, Math.round((e.clientX - r.left) / r.width * (h.length - 1))))); };
+  svg.addEventListener("pointermove", mover); svg.addEventListener("pointerdown", mover); svg.style.touchAction = "pan-y"; svg.style.cursor = "crosshair";
+  elegir(h.length - 1); caja.append(punto);
   caja.append(svg, el("div", `Últimos ${h.length} datos (${h[0].fecha} a ${h.at(-1).fecha}) · mín. ${num(min)} · máx. ${num(max)} · variación ${num(cambio, 1)}%`, "mu"));
   return caja;
 }
@@ -267,7 +274,6 @@ function dibujar() {
   $("nav").replaceChildren(...[{id:"portada", nombre:"Portada"}, {id:"semana", nombre:"📅 La semana"}, ...secciones, {id:"acciones", nombre:"📊 Acciones"}, {id:"inflacion", nombre:"📈 Inflación"}, {id:"guardadas", nombre:"★ Guardadas (" + favoritas.length + ")"}].map(s => {
     const l = el("a", s.nombre, s.id === id ? "on" : ""); l.href = "#" + s.id; l.style.setProperty("--c", COLORES[s.id] || COLORES.portada); return l; }));
   const v = $("vista"), foco = document.activeElement; v.replaceChildren();
-  bolsaMundo(id === "acciones" && !$("buscar").value.trim());
   const q = plano($("buscar").value.trim());
   if (q) {
     const vistos = new Set();
@@ -360,44 +366,36 @@ matchMedia("(min-width:1150px)").addEventListener("change", () => dibujar());
 let orden = "var", abierta = null;
 const cambio = (x, k) => k === "var" ? x.var : x[k] ? (x.precio / x[k] - 1) * 100 : null;
 const signo = p => p == null ? el("span", "—", "mu") : el("span", (p > 0 ? "▲ " : p < 0 ? "▼ " : "") + num(Math.abs(p), 1) + "%", p > 0 ? "sube" : p < 0 ? "baja" : "");
+function tarjeta(x, moneda, clave) {
+  const c = el("div", null, "c accion"), cab = el("button", null, "cab"); cab.type = "button";
+  const izq = el("span"); izq.append(el("b", x.simbolo), el("span", " " + x.nombre, "mu"));
+  cab.append(izq, el("b", moneda + " " + num(x.precio)));
+  const vars = el("div", null, "vars");
+  for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","Año"],["doce","12 m"]]) { const s = el("span"); s.append(el("span", t + " ", "mu"), signo(cambio(x, k))); vars.append(s); }
+  cab.onclick = () => { abierta = abierta === clave ? null : clave; dibujar(); };
+  c.append(cab, vars);
+  if (abierta === clave && x.serie?.length > 1) c.append(grafico(x.serie, moneda));
+  return c;
+}
 function tablaAcciones() {
   const caja = el("div"), b = datos.acciones;
-  caja.append(el("h2", "Acciones argentinas (en pesos)"));
-  if (!b?.lista?.length) { caja.append(el("p", "Todavía no hay precios. Aparecen en la próxima actualización.")); return caja; }
+  if (!b?.lista?.length && !b?.exterior?.length) { caja.append(el("h2", "Acciones"), el("p", "Todavía no hay precios. Aparecen en la próxima actualización.")); return caja; }
   const botones = el("div", null, "fila");
   for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","En el año"],["doce","12 meses"]]) {
     const boton = el("button", "Ordenar: " + t, orden === k ? "on" : ""); boton.type = "button"; boton.onclick = () => { orden = k; dibujar(); }; botones.append(boton);
   }
-  caja.append(botones);
-  for (const x of [...b.lista].sort((p, q) => (cambio(q, orden) ?? -1e9) - (cambio(p, orden) ?? -1e9))) {
-    const c = el("div", null, "c accion"), cab = el("button", null, "cab"); cab.type = "button";
-    const izq = el("span"); izq.append(el("b", x.simbolo), el("span", " " + x.nombre, "mu"));
-    cab.append(izq, el("b", "$ " + num(x.precio)));
-    const vars = el("div", null, "vars");
-    for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","Año"],["doce","12 m"]]) { const s = el("span"); s.append(el("span", t + " ", "mu"), signo(cambio(x, k))); vars.append(s); }
-    cab.onclick = () => { abierta = abierta === x.simbolo ? null : x.simbolo; dibujar(); };
-    c.append(cab, vars);
-    if (abierta === x.simbolo && x.serie?.length > 1) c.append(grafico(x.serie));
-    caja.append(c);
+  caja.append(botones, el("p", "Tocá una acción para ver su gráfico.", "mu"));
+  const grupos = [{grupo:"Acciones argentinas (en pesos)", lista:b.lista || [], moneda:"$"},
+    ...(b.exterior || []).map(g => ({grupo:g.grupo + " (en dólares)", lista:g.lista, moneda:"US$"}))];
+  for (const g of grupos) {
+    if (!g.lista.length) continue;
+    caja.append(el("h2", g.grupo));
+    for (const x of [...g.lista].sort((p, q) => (cambio(q, orden) ?? -1e9) - (cambio(p, orden) ?? -1e9)))
+      caja.append(tarjeta(x, g.moneda, g.moneda + x.simbolo));
   }
-  caja.append(el("p", "Precios de Data912 (servicio gratuito, con demora), consultados el " + cuando(b.consultado) + ". Las variaciones no suman dividendos. Para operar, confirmá el precio en tu bróker.", "mu"));
+  if (b.exterior?.length && !b.historial_afuera) caja.append(el("p", "Las de afuera muestran solo precio y día: falta cargar la clave gratis de Alpha Vantage en GitHub.", "mu"));
+  caja.append(el("p", "Precios: Data912, gratuito y no oficial, con demora, consultado el " + cuando(b.consultado) + ". Historial de afuera: Alpha Vantage, semanal e incluye dividendos (las argentinas no). Para operar, confirmá el precio en tu bróker.", "mu"));
   return caja;
-}
-function bolsaMundo(mostrar) {
-  const caja = $("mundo-bolsa"), tema = document.documentElement.dataset.tema;
-  caja.hidden = !mostrar;
-  if (!mostrar || caja.dataset.tema === tema || !navigator.onLine) return;
-  caja.dataset.tema = tema;
-  const lista = pares => pares.map(([s, d]) => ({s, d}));
-  const marco = el("div", null, "tradingview-widget-container"), script = document.createElement("script");
-  marco.append(el("div", null, "tradingview-widget-container__widget"));
-  script.src = "https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js"; script.async = true;
-  script.textContent = JSON.stringify({colorTheme: tema === "oscuro" ? "dark" : "light", dateRange:"12M", showChart:true, locale:"es", width:"100%", height:600, isTransparent:true, showSymbolLogo:true, tabs:[
-    {title:"Wall Street", symbols: lista([["NASDAQ:AAPL","Apple"],["NASDAQ:MSFT","Microsoft"],["NASDAQ:NVDA","Nvidia"],["NASDAQ:AMZN","Amazon"],["NASDAQ:GOOGL","Alphabet"],["NASDAQ:META","Meta"],["NASDAQ:TSLA","Tesla"],["NYSE:KO","Coca-Cola"]])},
-    {title:"Argentinas en EE.UU.", symbols: lista([["NASDAQ:GGAL","Galicia"],["NYSE:YPF","YPF"],["NYSE:BMA","Macro"],["NYSE:PAM","Pampa"],["NYSE:VIST","Vista"],["NASDAQ:MELI","Mercado Libre"]])}]});
-  const credito = el("p", null, "mu"); credito.append(enlace("Gráficos y precios de TradingView", "https://es.tradingview.com/"));
-  marco.append(script);
-  caja.replaceChildren(el("h2", "Wall Street y ADR (en dólares)"), marco, credito);
 }
 
 /* ---------- inflación ---------- */
