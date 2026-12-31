@@ -86,7 +86,7 @@ def leer_feed(f, confiables=()):
             resumen = ""
         sec = seccion_por_url(link) if f["seccion"] == "auto" else f["seccion"]
         if sec:
-            yield {"titulo": titulo, "link": link, "medio": medio, "resumen": resumen,
+            yield {**({"fija": True} if f.get("fija") else {}), "titulo": titulo, "link": link, "medio": medio, "resumen": resumen,
                    "seccion": sec, "fecha": d.astimezone(AR).isoformat()}
 
 
@@ -96,7 +96,7 @@ def clave(titulo):
 
 
 def noticias(cfg, ahora):
-    todas, fallas = [], []
+    todas, fallas, caidas = [], [], set()
     for f in cfg["fuentes"]:
         try:
             items = list(leer_feed(f, cfg.get("confiables", ())))
@@ -105,17 +105,26 @@ def noticias(cfg, ahora):
             todas += items
         except Exception as e:
             fallas.append(f"{f['medio']} ({f['seccion']}): {type(e).__name__}")
+            caidas.add(f["seccion"])
+    # Si un buscador falla, la sección conserva lo que ya estaba publicado en vez de quedar vacía.
+    if caidas:
+        for s in (publicado("data.json") or {}).get("secciones", []):
+            if s["id"] in caidas:
+                todas += s["noticias"]
     hasta = ahora + timedelta(hours=1)
     desde = {s["id"]: ahora - timedelta(hours=s.get("horas", 36)) for s in cfg["secciones"]}
     vistas, salida = set(), {s["id"]: [] for s in cfg["secciones"]}
     topes = {s["id"]: s["max"] for s in cfg["secciones"]}
-    for n in sorted(todas, key=lambda n: datetime.fromisoformat(n["fecha"]), reverse=True):
+    # Los medios marcados como fijos entran primero, para que el tope de la sección no los deje afuera.
+    for n in sorted(todas, key=lambda n: (bool(n.get("fija")), datetime.fromisoformat(n["fecha"])), reverse=True):
         k, s = clave(n["titulo"]), n["seccion"]
         if k in vistas or s not in salida or not desde[s] <= datetime.fromisoformat(n["fecha"]) <= hasta:
             continue
         vistas.add(k)
         if len(salida[s]) < topes[s]:
             salida[s].append(n)
+    for lista in salida.values():
+        lista.sort(key=lambda n: datetime.fromisoformat(n["fecha"]), reverse=True)
     return salida, fallas
 
 
