@@ -102,6 +102,8 @@ def noticias(cfg, ahora):
             items = list(leer_feed(f, cfg.get("confiables", ())))
             if not items:
                 fallas.append(f"{f['medio']} ({f['seccion']}): sin noticias")
+            if f.get("tope"):  # para que un solo buscador no llene la sección
+                items = sorted(items, key=lambda n: datetime.fromisoformat(n["fecha"]), reverse=True)[:f["tope"]]
             todas += items
         except Exception as e:
             fallas.append(f"{f['medio']} ({f['seccion']}): {type(e).__name__}")
