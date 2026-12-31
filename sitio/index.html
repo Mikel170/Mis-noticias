@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Noticias Auzmendi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="icon" href="icono.png">
+<meta name="theme-color" content="#0b1f4d">
 <style>
 :root{--bg:#f4f3ef;--card:#fff;--tx:#17191c;--mu:#646a73;--bd:#e3e1da;--up:#127a3e;--dn:#b3261e;--c:#4f46e5;color-scheme:light}
 :root[data-tema=oscuro]{--bg:#0f1115;--card:#191c22;--tx:#ececea;--mu:#9aa0a8;--bd:#2b2f37;--up:#5fce8a;--dn:#ff8a80;color-scheme:dark}
@@ -50,6 +54,11 @@ header div,main,#barra{max-width:740px}#ajustes{max-width:708px}
 .foto{position:relative;overflow:hidden;background:var(--card);height:100%}
 .foto img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;transition:opacity .8s}
 .foto a{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 7px;background:linear-gradient(transparent,#000c);color:#fff;font-size:.75rem;text-decoration:none}
+.barras{display:flex;gap:3px;align-items:flex-end;overflow-x:auto}
+.barras div{flex:1;min-width:30px;text-align:center;font-size:.68rem;color:var(--mu)}.barras i{display:block;background:var(--c);border-radius:4px 4px 0 0;margin:2px 3px}
+.accion .cab{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.vars{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:.85rem}.sube{color:#1a9d5a}.baja{color:#e0455a}
+.accion{margin:8px 0}button.on{border-color:var(--c);color:var(--c);font-weight:700}
 </style>
 </head>
 <body>
@@ -65,7 +74,9 @@ header div,main,#barra{max-width:740px}#ajustes{max-width:708px}
 <div id="ajustes" class="c" hidden></div>
 <div class="lado izq" hidden></div><div class="lado der" hidden></div>
 <main>
+<p id="sinred" class="c" hidden></p>
 <div id="vista"></div>
+<div id="mundo-bolsa" hidden></div>
 <p class="mu" id="fallas"></p>
 </main>
 <script>
@@ -79,7 +90,7 @@ const leer = (k, def) => { try { return JSON.parse(localStorage.getItem("mn-" + 
 const guardar = (k, v) => { try { localStorage.setItem("mn-" + k, JSON.stringify(v)); } catch {} };
 const traer = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
 
-const COLORES = {portada:"#4f46e5", finanzas:"#0f8a5f", mundo_finanzas:"#1d6fd1", politica:"#8b3fc7", mundo:"#c2620c", deportes:"#d1334b", semana:"#0e7c86", guardadas:"#b8860b"};
+const COLORES = {portada:"#4f46e5", finanzas:"#0f8a5f", mundo_finanzas:"#1d6fd1", politica:"#8b3fc7", mundo:"#c2620c", deportes:"#d1334b", agro:"#5b8c2a", leyes:"#9a6a3a", inflacion:"#b4235a", acciones:"#2563eb", semana:"#0e7c86", guardadas:"#b8860b"};
 const abiertas = new Set(), historia = {};
 let datos, monedas = [], cotizacion = null, anteriores = [];
 const dias = {}, cuantas = {};
@@ -251,11 +262,12 @@ function dibujar() {
   const secciones = datos.secciones.filter(s => s.noticias.length);
   const h = location.hash.slice(1);
   const actual = secciones.find(s => s.id === h);
-  const id = actual ? actual.id : h === "guardadas" || h === "semana" ? h : "portada";
+  const id = actual ? actual.id : h === "guardadas" || h === "semana" || h === "inflacion" || h === "acciones" ? h : "portada";
   document.documentElement.style.setProperty("--c", COLORES[id] || COLORES.portada);
-  $("nav").replaceChildren(...[{id:"portada", nombre:"Portada"}, {id:"semana", nombre:"📅 La semana"}, ...secciones, {id:"guardadas", nombre:"★ Guardadas (" + favoritas.length + ")"}].map(s => {
+  $("nav").replaceChildren(...[{id:"portada", nombre:"Portada"}, {id:"semana", nombre:"📅 La semana"}, ...secciones, {id:"acciones", nombre:"📊 Acciones"}, {id:"inflacion", nombre:"📈 Inflación"}, {id:"guardadas", nombre:"★ Guardadas (" + favoritas.length + ")"}].map(s => {
     const l = el("a", s.nombre, s.id === id ? "on" : ""); l.href = "#" + s.id; l.style.setProperty("--c", COLORES[s.id] || COLORES.portada); return l; }));
   const v = $("vista"), foco = document.activeElement; v.replaceChildren();
+  bolsaMundo(id === "acciones" && !$("buscar").value.trim());
   const q = plano($("buscar").value.trim());
   if (q) {
     const vistos = new Set();
@@ -271,6 +283,10 @@ function dibujar() {
     const l = (datos.semana || []).filter(n => !$("medio").value || n.medios.includes($("medio").value));
     if (!l.length) v.append(el("p", "Todavía no hay temas repetidos para mostrar. La semana se va completando con los días."));
     v.append(...l.map((n, i) => { const art = nota(n, i === 0); art.querySelector("summary").append(el("div", n.medios.length + " medios: " + n.medios.join(", "), "mu")); return art; }));
+  } else if (id === "acciones") {
+    v.append(tablaAcciones());
+  } else if (id === "inflacion") {
+    v.append(el("h2", "Inflación (INDEC)"), inflacion);
   } else if (actual) {
     v.append(el("h2", actual.nombre));
     if (id === "finanzas") v.append(mercado());
@@ -340,6 +356,94 @@ const ajustarFotos = () => document.documentElement.style.setProperty("--alto", 
 addEventListener("scroll", ajustarFotos, {passive:true}); addEventListener("resize", ajustarFotos);
 matchMedia("(min-width:1150px)").addEventListener("change", () => dibujar());
 
+/* ---------- acciones ---------- */
+let orden = "var", abierta = null;
+const cambio = (x, k) => k === "var" ? x.var : x[k] ? (x.precio / x[k] - 1) * 100 : null;
+const signo = p => p == null ? el("span", "—", "mu") : el("span", (p > 0 ? "▲ " : p < 0 ? "▼ " : "") + num(Math.abs(p), 1) + "%", p > 0 ? "sube" : p < 0 ? "baja" : "");
+function tablaAcciones() {
+  const caja = el("div"), b = datos.acciones;
+  caja.append(el("h2", "Acciones argentinas (en pesos)"));
+  if (!b?.lista?.length) { caja.append(el("p", "Todavía no hay precios. Aparecen en la próxima actualización.")); return caja; }
+  const botones = el("div", null, "fila");
+  for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","En el año"],["doce","12 meses"]]) {
+    const boton = el("button", "Ordenar: " + t, orden === k ? "on" : ""); boton.type = "button"; boton.onclick = () => { orden = k; dibujar(); }; botones.append(boton);
+  }
+  caja.append(botones);
+  for (const x of [...b.lista].sort((p, q) => (cambio(q, orden) ?? -1e9) - (cambio(p, orden) ?? -1e9))) {
+    const c = el("div", null, "c accion"), cab = el("button", null, "cab"); cab.type = "button";
+    const izq = el("span"); izq.append(el("b", x.simbolo), el("span", " " + x.nombre, "mu"));
+    cab.append(izq, el("b", "$ " + num(x.precio)));
+    const vars = el("div", null, "vars");
+    for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","Año"],["doce","12 m"]]) { const s = el("span"); s.append(el("span", t + " ", "mu"), signo(cambio(x, k))); vars.append(s); }
+    cab.onclick = () => { abierta = abierta === x.simbolo ? null : x.simbolo; dibujar(); };
+    c.append(cab, vars);
+    if (abierta === x.simbolo && x.serie?.length > 1) c.append(grafico(x.serie));
+    caja.append(c);
+  }
+  caja.append(el("p", "Precios de Data912 (servicio gratuito, con demora), consultados el " + cuando(b.consultado) + ". Las variaciones no suman dividendos. Para operar, confirmá el precio en tu bróker.", "mu"));
+  return caja;
+}
+function bolsaMundo(mostrar) {
+  const caja = $("mundo-bolsa"), tema = document.documentElement.dataset.tema;
+  caja.hidden = !mostrar;
+  if (!mostrar || caja.dataset.tema === tema || !navigator.onLine) return;
+  caja.dataset.tema = tema;
+  const lista = pares => pares.map(([s, d]) => ({s, d}));
+  const marco = el("div", null, "tradingview-widget-container"), script = document.createElement("script");
+  marco.append(el("div", null, "tradingview-widget-container__widget"));
+  script.src = "https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js"; script.async = true;
+  script.textContent = JSON.stringify({colorTheme: tema === "oscuro" ? "dark" : "light", dateRange:"12M", showChart:true, locale:"es", width:"100%", height:600, isTransparent:true, showSymbolLogo:true, tabs:[
+    {title:"Wall Street", symbols: lista([["NASDAQ:AAPL","Apple"],["NASDAQ:MSFT","Microsoft"],["NASDAQ:NVDA","Nvidia"],["NASDAQ:AMZN","Amazon"],["NASDAQ:GOOGL","Alphabet"],["NASDAQ:META","Meta"],["NASDAQ:TSLA","Tesla"],["NYSE:KO","Coca-Cola"]])},
+    {title:"Argentinas en EE.UU.", symbols: lista([["NASDAQ:GGAL","Galicia"],["NYSE:YPF","YPF"],["NYSE:BMA","Macro"],["NYSE:PAM","Pampa"],["NYSE:VIST","Vista"],["NASDAQ:MELI","Mercado Libre"]])}]});
+  const credito = el("p", null, "mu"); credito.append(enlace("Gráficos y precios de TradingView", "https://es.tradingview.com/"));
+  marco.append(script);
+  caja.replaceChildren(el("h2", "Wall Street y ADR (en dólares)"), marco, credito);
+}
+
+/* ---------- inflación ---------- */
+const inflacion = el("div");
+const mes = f => { const t = new Date(f.slice(0, 7) + "-15T12:00:00").toLocaleDateString("es-AR", {month:"long", year:"numeric"}); return t[0].toUpperCase() + t.slice(1); };
+const acumulado = lista => (lista.reduce((t, x) => t * (1 + x.valor / 100), 1) - 1) * 100;
+async function cargarInflacion() {
+  let d;
+  try { d = await traer("https://api.argentinadatos.com/v1/finanzas/indices/inflacion"); d = d.slice(-120); }
+  catch { if (!inflacion.children.length) inflacion.append(el("p", "No se pudo cargar la inflación. Probá más tarde.")); return; }
+  if (inflacion.dataset.hasta === d.at(-1).fecha) return;
+  inflacion.dataset.hasta = d.at(-1).fecha; inflacion.replaceChildren();
+  const ult = d.at(-1), doce = d.slice(-12), anio = d.filter(x => x.fecha.startsWith(ult.fecha.slice(0, 4)));
+  const grilla = el("div", null, "grid");
+  for (const [n, v] of [[mes(ult.fecha), ult.valor], ["Últimos 12 meses", acumulado(doce)], ["Acumulado " + ult.fecha.slice(0, 4), acumulado(anio)]]) {
+    const c = el("div", null, "c"); c.append(el("div", n, "mu"), el("b", num(v, 1) + "%")); grilla.append(c);
+  }
+  const barras = el("div", null, "c barras");
+  for (const x of d.slice(-18)) {
+    const col = el("div"), barra = el("i"); barra.style.height = Math.max(2, x.valor / Math.max(...d.slice(-18).map(y => y.valor)) * 100) + "px";
+    col.append(el("span", num(x.valor, 1)), barra, el("span", x.fecha.slice(5, 7) + "/" + x.fecha.slice(2, 4))); barras.append(col);
+  }
+  const calc = el("div", null, "c"), fila = el("div", null, "fila"), res = el("div", null, "res");
+  const monto = el("input"); monto.type = "number"; monto.min = "0"; monto.value = "100000"; monto.setAttribute("aria-label", "Monto a actualizar");
+  const elegir = (nombre, i) => { const s = el("select"); s.setAttribute("aria-label", nombre); s.append(...d.map(x => new Option(mes(x.fecha), x.fecha))); s.value = d.at(i).fecha; return s; };
+  const desde = elegir("Mes de origen", -13), hasta = elegir("Mes final", -1);
+  const calcular = () => {
+    const tramo = d.filter(x => x.fecha > desde.value && x.fecha <= hasta.value), m = parseFloat(monto.value);
+    res.textContent = !(m >= 0) ? "Ingresá un monto" : desde.value > hasta.value ? "El mes final tiene que ser posterior" : "$ " + num(m * (1 + acumulado(tramo) / 100)) + "  (+" + num(acumulado(tramo), 1) + "%)";
+  };
+  [monto, desde, hasta].forEach(x => x.addEventListener("input", calcular));
+  fila.append(monto, desde, el("span", "→"), hasta);
+  calc.append(fila, res, el("div", "Toma la inflación de los meses posteriores al de origen, hasta el mes final inclusive. Es orientativo: un contrato o un juicio pueden fijar otro índice o tasa.", "mu"));
+  calcular();
+  inflacion.append(grilla, el("h2", "Variación mensual (%)"), barras, el("h2", "Actualizar un monto"), calc, el("p", "Fuente: INDEC, vía ArgentinaDatos. Verificá en indec.gob.ar antes de usar la cifra en un escrito.", "mu"));
+}
+
+/* ---------- sin conexión ---------- */
+function avisoRed() {
+  $("sinred").hidden = navigator.onLine;
+  $("sinred").textContent = "Sin conexión: estás viendo lo último que se guardó" + (datos ? " (" + cuando(datos.actualizado) + ")." : ".");
+}
+addEventListener("online", () => { avisoRed(); cargar(); cargarMonedas(); cargarInflacion(); });
+addEventListener("offline", avisoRed);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { cargar(); cargarMonedas(); cargarInflacion(); }).catch(() => {});
+
 /* ---------- controles ---------- */
 function ajustes() {
   const bloques = [["cotizaciones","Cotizaciones"],["conversor","Conversor"],["analisis","Análisis"], ["fotos","Fotos a los costados"], ...datos.secciones.map(s => [s.id, s.nombre])];
@@ -359,7 +463,7 @@ function ponerTema(t) {
   $("tema").textContent = t === "oscuro" ? "☀︎ Claro" : "☾ Oscuro";
 }
 ponerTema(leer("tema", matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro"));
-$("tema").onclick = () => { const t = document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro"; guardar("tema", t); ponerTema(t); };
+$("tema").onclick = () => { const t = document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro"; guardar("tema", t); ponerTema(t); dibujar(); };
 $("personalizar").onclick = () => $("ajustes").hidden = !$("ajustes").hidden;
 $("refrescar").onclick = async () => {
   const b = $("refrescar"), antes = datos && datos.actualizado;
@@ -377,11 +481,11 @@ async function cargar() {
   try { anteriores = await traer("historial.json?" + Date.now()); } catch {}
   $("act").textContent = "Actualizado " + cuando(datos.actualizado);
   $("fallas").textContent = datos.fallas.length ? "No respondieron: " + datos.fallas.join(" · ") : "";
-  medios(); ajustes(); dibujar();
+  medios(); ajustes(); dibujar(); avisoRed();
   return true;
 }
 window.addEventListener("hashchange", () => { $("buscar").value = ""; dibujar(); scrollTo(0, 0); });
-cargar(); cargarMonedas();
+cargar(); cargarMonedas(); cargarInflacion(); avisoRed();
 setInterval(() => { cargar(); cargarMonedas(); }, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { cargar(); cargarMonedas(); } });
 </script>
