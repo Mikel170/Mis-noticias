@@ -43,24 +43,43 @@ def seccion_por_url(link):
     return next((s for s, r in reglas if re.search(r, p)), None)
 
 
-def leer_feed(f):
+RUIDO = re.compile(r"(d[oó]lar|euro|peso)\b.{0,40}\b(en|a) (canad[aá]|colombia|m[eé]xico|per[uú]|chile|uruguay|paraguay|bolivia|guatemala|honduras|costa rica|nicaragua|rep[uú]blica dominicana|venezuela|ecuador|estados unidos|espa[nñ]a)\b|hor[oó]scopo|quiniela|loter[ií]a|resultados del sorteo", re.I)
+NOMBRES = {"Ambito": "Ámbito", "ambito.com": "Ámbito", "El Cronista": "Cronista", "LA NACION": "La Nación", "La Nacion": "La Nación"}
+RUTAS_AJENAS = re.compile(r"infobae\.com/(colombia|peru|mexico)/")
+
+
+def es_ruido(titulo, link):
+    return bool(RUIDO.search(titulo) or RUTAS_AJENAS.search(link))
+
+
+def confiable(url, dominios):
+    d = (urllib.parse.urlparse(url or "").hostname or "").lower()
+    return any(d == x or d.endswith("." + x) for x in dominios)
+
+
+def leer_feed(f, confiables=()):
     url = f.get("url") or ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
-        {"q": f["buscar"] + " when:1d", "hl": "es-419", "gl": "AR", "ceid": "AR:es-419"}))
+        {"q": f["buscar"] + f" when:{f.get('dias', 1)}d", "hl": "es-419", "gl": "AR", "ceid": "AR:es-419"}))
     raiz = ET.fromstring(bajar(url))
     for it in raiz.iter():
         if it.tag.split("}")[-1] not in ("item", "entry"):
             continue
-        c = {}
+        c, origen = {}, ""
         for h in it:
             k = h.tag.split("}")[-1]
             c.setdefault(k, h.text or h.get("href") or "")
+            if k == "source":
+                origen = h.get("url") or ""
         titulo, link = limpiar(c.get("title")), (c.get("link") or "").strip()
         d = fecha(c.get("pubDate") or c.get("published") or c.get("updated"))
-        if not titulo or not link.startswith(("http://", "https://")) or d is None:
+        if not titulo or not link.startswith(("http://", "https://")) or d is None or es_ruido(titulo, link):
             continue
         medio, resumen = f["medio"], limpiar(c.get("description") or c.get("summary"))[:280]
         if medio == "Google News":
+            if confiables and not confiable(origen, confiables):
+                continue
             medio = limpiar(c.get("source")) or medio
+            medio = NOMBRES.get(medio, medio)
             titulo = titulo.rsplit(" - ", 1)[0]
             resumen = ""
         sec = seccion_por_url(link) if f["seccion"] == "auto" else f["seccion"]
@@ -78,18 +97,19 @@ def noticias(cfg, ahora):
     todas, fallas = [], []
     for f in cfg["fuentes"]:
         try:
-            items = list(leer_feed(f))
+            items = list(leer_feed(f, cfg.get("confiables", ())))
             if not items:
                 fallas.append(f"{f['medio']} ({f['seccion']}): sin noticias")
             todas += items
         except Exception as e:
             fallas.append(f"{f['medio']} ({f['seccion']}): {type(e).__name__}")
-    desde, hasta = ahora - timedelta(hours=36), ahora + timedelta(hours=1)
+    hasta = ahora + timedelta(hours=1)
+    desde = {s["id"]: ahora - timedelta(hours=s.get("horas", 36)) for s in cfg["secciones"]}
     vistas, salida = set(), {s["id"]: [] for s in cfg["secciones"]}
     topes = {s["id"]: s["max"] for s in cfg["secciones"]}
     for n in sorted(todas, key=lambda n: datetime.fromisoformat(n["fecha"]), reverse=True):
         k, s = clave(n["titulo"]), n["seccion"]
-        if k in vistas or s not in salida or not desde <= datetime.fromisoformat(n["fecha"]) <= hasta:
+        if k in vistas or s not in salida or not desde[s] <= datetime.fromisoformat(n["fecha"]) <= hasta:
             continue
         vistas.add(k)
         if len(salida[s]) < topes[s]:
@@ -127,7 +147,7 @@ def semana(secciones, previas, ahora):
     """Junta 7 días y ordena los temas según cuántos medios distintos los publicaron."""
     desde = ahora - timedelta(days=7)
     todas = {n["link"]: n for n in previas if datetime.fromisoformat(n["fecha"]) >= desde}
-    for s in ("finanzas", "mundo_finanzas", "politica", "mundo"):
+    for s in ("finanzas", "mundo_finanzas", "agro", "leyes", "politica", "mundo"):
         todas.update({n["link"]: n for n in secciones.get(s, [])})
     lista = sorted(todas.values(), key=lambda n: n["fecha"], reverse=True)
     grupos = []
@@ -171,6 +191,70 @@ def mercado():
         except Exception as e:
             fallas.append(f"{nombre}: {type(e).__name__}")
     return datos, fallas
+
+
+def publicado(archivo):
+    """Lee un archivo de la página ya publicada; None si no se puede."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if "/" not in repo:
+        return None
+    usuario, nombre = repo.split("/", 1)
+    try:
+        return json.loads(bajar(f"https://{usuario.lower()}.github.io/{nombre}/{archivo}?{int(datetime.now().timestamp())}"))
+    except Exception:
+        return None
+
+
+def historia_accion(simbolo, ahora):
+    """Precios de referencia (hace un mes, fin del año pasado, hace un año) y serie para el gráfico."""
+    filas = json.loads(bajar(f"https://data912.com/historical/stocks/{simbolo}", espera=40))
+    hoy = ahora.date().isoformat()
+    filas = sorted((f["date"], f["c"]) for f in filas if f.get("c") and f["date"] < hoy)
+    anio = [f for f in filas if f[0] >= (ahora - timedelta(days=366)).date().isoformat()]
+    if len(anio) < 30:
+        raise ValueError("historial corto")
+    # Un salto enorme en un día suele ser un cambio en la cantidad de acciones: no se compara a través de él.
+    cortes = [anio[i][0] for i in range(1, len(anio)) if not 0.6 < anio[i][1] / anio[i - 1][1] < 1.6]
+
+    def base(limite):
+        previas = [f for f in filas if f[0] <= limite]
+        return previas[-1][1] if previas and not any(c > previas[-1][0] for c in cortes) else None
+
+    serie = anio[::-5][::-1]
+    return {"mes": base((ahora - timedelta(days=30)).date().isoformat()),
+            "anio": base(f"{ahora.year - 1}-12-31"),
+            "doce": base((ahora - timedelta(days=365)).date().isoformat()),
+            "serie": [{"fecha": d, "v": c} for d, c in serie]}
+
+
+def acciones(cfg, ahora):
+    nombres = cfg.get("acciones") or {}
+    if not nombres:
+        return None, []
+    previo = (publicado("data.json") or {}).get("acciones") or {}
+    try:
+        vivo = {x["symbol"]: x for x in json.loads(bajar("https://data912.com/live/arg_stocks"))}
+    except Exception as e:
+        return previo or None, [f"Acciones: {type(e).__name__}"]
+    # El historial es pesado: se pide una vez por día y después se reutiliza.
+    hoy = ahora.date().isoformat()
+    guardadas = {x["simbolo"]: x for x in previo.get("lista", []) if x.get("dia_hist") == hoy}
+    lista, fallas = [], []
+    for simbolo, nombre in nombres.items():
+        v = vivo.get(simbolo)
+        if not v or not v.get("c"):
+            fallas.append(f"{simbolo}: sin precio")
+            continue
+        h = guardadas.get(simbolo)
+        if not h:
+            try:
+                h = {**historia_accion(simbolo, ahora), "dia_hist": hoy}
+            except Exception as e:
+                fallas.append(f"{simbolo} historial: {type(e).__name__}")
+                h = {"mes": None, "anio": None, "doce": None, "serie": []}
+        lista.append({**{k: h.get(k) for k in ("mes", "anio", "doce", "serie", "dia_hist")},
+                      "simbolo": simbolo, "nombre": nombre, "precio": v["c"], "var": v.get("pct_change")})
+    return {"consultado": ahora.isoformat(), "lista": lista}, fallas
 
 
 def turno(ahora):
@@ -223,12 +307,18 @@ def main():
     secciones, fallas = noticias(cfg, ahora)
     if not any(secciones.values()):
         raise SystemExit("No se pudo leer ninguna fuente: se conserva la versión anterior. " + "; ".join(fallas))
-    lista, destacadas = semana(secciones, historial(), ahora)
+    # Del historial viejo se quitan el ruido y los medios que ya no entran por Google News.
+    nombres = {n["medio"] for s in secciones.values() for n in s}
+    previas = [{**n, "medio": NOMBRES.get(n["medio"], n["medio"])} for n in historial() if not es_ruido(n["titulo"], n["link"])
+               and ("news.google.com" not in n["link"] or n["medio"] in nombres)]
+    lista, destacadas = semana(secciones, previas, ahora)
     (RAIZ / "sitio" / "historial.json").write_text(json.dumps(lista, ensure_ascii=False), "utf-8")
     datos, f2 = mercado()
     analisis, f3 = analizar(secciones, ahora)
+    bolsa, f4 = acciones(cfg, ahora)
+    f2 = f2 + f4
     fallas += f2 + ([f3] if f3 else [])
-    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas,
+    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas, "acciones": bolsa,
               "secciones": [{**s, "noticias": secciones[s["id"]]} for s in cfg["secciones"]]}
     (RAIZ / "sitio" / "data.json").write_text(json.dumps(salida, ensure_ascii=False), "utf-8")
     print(sum(map(len, secciones.values())), "noticias. Fallas:", fallas or "ninguna")
