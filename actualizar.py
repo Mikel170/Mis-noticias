@@ -1,5 +1,5 @@
 """Junta titulares y cotizaciones y escribe sitio/data.json. Solo librería estándar."""
-import html, json, os, re, unicodedata, urllib.parse, urllib.request
+import html, json, os, re, unicodedata, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -97,6 +97,56 @@ def noticias(cfg, ahora):
     return salida, fallas
 
 
+VACIAS = set("para como este esta estos entre sobre desde hasta tras ante pero porque cuando donde quien cual sera seran esta estan tiene hoy ayer cuanto ultima ultimo nuevo nueva segun contra durante todo todos ano dia argentina argentino".split())
+
+
+def palabras(titulo):
+    t = unicodedata.normalize("NFKD", titulo.lower()).encode("ascii", "ignore").decode()
+    return {p for p in re.findall(r"[a-z0-9]{4,}", t) if p not in VACIAS}
+
+
+def historial():
+    """La semana acumulada se lee de la página ya publicada."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if "/" not in repo:
+        return []
+    usuario, nombre = repo.split("/", 1)
+    url = f"https://{usuario.lower()}.github.io/{nombre}/historial.json?{int(datetime.now().timestamp())}"
+    for _ in range(3):
+        try:
+            return json.loads(bajar(url))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:  # todavía no existe
+                return []
+        except Exception:
+            pass
+    raise SystemExit("No se pudo leer el historial semanal: se conserva la versión anterior.")
+
+
+def semana(secciones, previas, ahora):
+    """Junta 7 días y ordena los temas según cuántos medios distintos los publicaron."""
+    desde = ahora - timedelta(days=7)
+    todas = {n["link"]: n for n in previas if datetime.fromisoformat(n["fecha"]) >= desde}
+    for s in ("finanzas", "mundo_finanzas", "politica", "mundo"):
+        todas.update({n["link"]: n for n in secciones.get(s, [])})
+    lista = sorted(todas.values(), key=lambda n: n["fecha"], reverse=True)
+    grupos = []
+    for n in lista:
+        p = palabras(n["titulo"])
+        for g in grupos:
+            comun = len(p & g["palabras"])
+            if comun >= 3 and comun / len(p | g["palabras"]) >= 0.3:
+                g["notas"].append(n)
+                break
+        else:
+            grupos.append({"palabras": p, "notas": [n]})
+    for g in grupos:
+        g["medios"] = sorted({clave(n["medio"]): n["medio"] for n in g["notas"]}.values())
+    grupos = sorted((g for g in grupos if len(g["medios"]) > 1),
+                    key=lambda g: (len(g["medios"]), len(g["notas"])), reverse=True)
+    return lista, [{**g["notas"][0], "medios": g["medios"]} for g in grupos[:15]]
+
+
 def mercado():
     datos, fallas = [], []
     try:
@@ -173,10 +223,12 @@ def main():
     secciones, fallas = noticias(cfg, ahora)
     if not any(secciones.values()):
         raise SystemExit("No se pudo leer ninguna fuente: se conserva la versión anterior. " + "; ".join(fallas))
+    lista, destacadas = semana(secciones, historial(), ahora)
+    (RAIZ / "sitio" / "historial.json").write_text(json.dumps(lista, ensure_ascii=False), "utf-8")
     datos, f2 = mercado()
     analisis, f3 = analizar(secciones, ahora)
     fallas += f2 + ([f3] if f3 else [])
-    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas,
+    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas,
               "secciones": [{**s, "noticias": secciones[s["id"]]} for s in cfg["secciones"]]}
     (RAIZ / "sitio" / "data.json").write_text(json.dumps(salida, ensure_ascii=False), "utf-8")
     print(sum(map(len, secciones.values())), "noticias. Fallas:", fallas or "ninguna")
