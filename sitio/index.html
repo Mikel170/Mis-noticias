@@ -59,6 +59,7 @@ header div,main,#barra{max-width:740px}#ajustes{max-width:708px}
 .accion .cab{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
 .vars{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:.85rem}.sube{color:#1a9d5a}.baja{color:#e0455a}
 .accion{margin:8px 0}button.on{border-color:var(--c);color:var(--c);font-weight:700}
+.vivo { border-color:#d1334b; border-width:2px; }
 </style>
 </head>
 <body>
@@ -297,6 +298,7 @@ function dibujar() {
     v.append(el("h2", actual.nombre));
     if (id === "finanzas") v.append(mercado());
     if (id === "agro") v.append(granos());
+    if (id === "deportes") { v.append(futbol); cargarFutbol(); }
     v.append(...porDias(actual));
   } else {
     if (visible("cotizaciones")) v.append(mercado());
@@ -415,6 +417,103 @@ function granos() {
   return caja;
 }
 
+/* ---------- fútbol ---------- */
+// Se consulta a ESPN desde el navegador: es un servicio gratuito sin garantía oficial.
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
+const RIVER = "16";
+const TORNEOS_RIVER = [["arg.1","Liga Profesional"], ["arg.copa","Copa Argentina"], ["conmebol.libertadores","Libertadores"], ["conmebol.sudamericana","Sudamericana"]];
+const COPAS = [["conmebol.libertadores","Copa Libertadores"], ["uefa.champions","Champions League"], ["eng.1","Premier League"]];
+const futbol = el("div");
+let futbolCargado = 0;
+const cuandoJuega = f => new Date(f).toLocaleString("es-AR", {timeZone:"America/Argentina/Cordoba", weekday:"short", day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit", hour12:false});
+function partido(ev, torneo) {
+  const c = ev.competitions[0], estado = (c.status || ev.status).type;
+  const lado = x => c.competitors.find(y => y.homeAway === x);
+  const goles = x => typeof x.score === "object" ? x.score?.displayValue : x.score;
+  const local = lado("home"), visita = lado("away");
+  return {id:ev.id, fecha:ev.date, torneo, estado:estado.state, minuto:(c.status || ev.status).displayClock, detalle:estado.shortDetail, nombre:estado.name,
+    local:local.team.displayName, visita:visita.team.displayName, g1:goles(local), g2:goles(visita),
+    river:[local, visita].some(x => x.team.id === RIVER && x.team.displayName.includes("River"))};
+}
+function filaPartido(p) {
+  const f = el("div", null, "c" + (p.estado === "in" ? " vivo" : ""));
+  const raro = /POSTPONED|CANCELED|SUSPENDED|ABANDONED/.test(p.nombre);
+  const marcador = p.estado === "pre" || raro ? " vs " : " " + p.g1 + " - " + p.g2 + " ";
+  const cab = el("div", null, "cab"); cab.append(el("b", p.local + marcador + p.visita));
+  const info = raro ? "Suspendido o postergado" : p.estado === "in" ? "🔴 EN VIVO · " + (p.nombre === "STATUS_HALFTIME" ? "entretiempo" : p.minuto) : p.estado === "post" ? "Final · " + cuandoJuega(p.fecha) : cuandoJuega(p.fecha) + " hs";
+  f.append(cab, el("div", info + " · " + p.torneo, "mu"));
+  return f;
+}
+async function eventos(url, torneo) {
+  const r = await traer(url);
+  return (r.events || []).map(e => partido(e, torneo));
+}
+// Calendarios y meses completos pesan mucho: se piden cada 30 minutos. El marcador del día, siempre.
+const guardados = new Map();
+function lentos(url, torneo) {
+  let g = guardados.get(url);
+  if (!g || Date.now() - g.t > 1800000) {
+    g = {t:Date.now(), p:eventos(url, torneo)};
+    g.p.catch(() => guardados.delete(url));
+    guardados.set(url, g);
+  }
+  return g.p;
+}
+async function juntar(pedidos) {
+  const r = await Promise.allSettled(pedidos);
+  if (r.every(x => x.status === "rejected")) throw new Error("sin conexión");
+  const unicos = new Map();
+  for (const x of r) if (x.status === "fulfilled") for (const p of x.value) unicos.set(p.id, {...unicos.get(p.id), ...p});
+  return [...unicos.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+// ESPN no acepta rangos de fechas; sí un mes entero (AAAAMM).
+const mesEspn = n => { const h = new Date(), d = new Date(h.getFullYear(), h.getMonth() + n, 1); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0"); };
+async function cargarFutbol() {
+  if (Date.now() - futbolCargado < 45000) return;
+  futbolCargado = Date.now();
+  const anio = new Date().getFullYear();
+  try {
+    const [river, ...copas] = await Promise.all([
+      juntar([
+        ...TORNEOS_RIVER.flatMap(([l, n]) => [lentos(ESPN + l + "/teams/" + RIVER + "/schedule?season=" + (anio - 1), n),
+          lentos(ESPN + l + "/teams/" + RIVER + "/schedule?season=" + anio, n), lentos(ESPN + l + "/teams/" + RIVER + "/schedule?fixture=true", n)]),
+        // el marcador del día es el que se actualiza en vivo, por eso va al final y pisa al resto
+        ...TORNEOS_RIVER.map(([l, n]) => eventos(ESPN + l + "/scoreboard", n).then(x => x.filter(p => p.river)))]),
+      ...COPAS.map(([l, n]) => juntar([...[-1, 0, 1, 2].map(m => lentos(ESPN + l + "/scoreboard?dates=" + mesEspn(m), n)), eventos(ESPN + l + "/scoreboard", n)]).catch(() => null))]);
+    pintarFutbol(river, copas);
+  } catch {
+    futbolCargado = 0;
+    if (!futbol.children.length) futbol.append(el("p", "No se pudieron cargar los partidos. Probá en un rato.", "mu"));
+  }
+}
+function pintarFutbol(river, copas) {
+  const abiertas = new Set([...futbol.querySelectorAll("details[open]")].map(d => d.dataset.id));
+  const bloques = [el("h2", "River Plate")];
+  const vivo = river.filter(p => p.estado === "in"), proximos = river.filter(p => p.estado === "pre").slice(0, 6),
+    ultimos = river.filter(p => p.estado === "post").slice(-5).reverse();
+  bloques.push(...vivo.map(filaPartido));
+  bloques.push(el("h3", "Próximos partidos"), ...(proximos.length ? proximos.map(filaPartido) : [el("p", "Todavía no hay fechas cargadas.", "mu")]));
+  bloques.push(el("h3", "Últimos resultados"), ...(ultimos.length ? ultimos.map(filaPartido) : [el("p", "Sin resultados recientes.", "mu")]));
+  bloques.push(el("h2", "Copas y ligas"));
+  copas.forEach((lista, i) => {
+    const d = el("details", null, "dia"), [id, nombre] = COPAS[i];
+    d.dataset.id = id;
+    const enVivo = (lista || []).filter(p => p.estado === "in");
+    d.open = abiertas.has(id) || enVivo.length > 0;
+    d.append(el("summary", nombre + (enVivo.length ? " · 🔴 " + enVivo.length + " en vivo" : "")));
+    if (!lista) d.append(el("p", "No se pudo cargar.", "mu"));
+    else {
+      const post = lista.filter(p => p.estado === "post").slice(-10), pre = lista.filter(p => p.estado === "pre").slice(0, 12);
+      for (const [t, l] of [["En vivo", enVivo], ["Próximos", pre], ["Resultados recientes", post.reverse()]]) if (l.length) d.append(el("h3", t), ...l.map(filaPartido));
+      if (!enVivo.length && !pre.length && !post.length) d.append(el("p", "No hay partidos en las próximas semanas.", "mu"));
+    }
+    bloques.push(d);
+  });
+  bloques.push(el("p", "Horarios de Argentina. Datos de ESPN, se actualizan cada minuto con esta sección abierta; pueden llegar con demora.", "mu"), el("h2", "Noticias"));
+  futbol.replaceChildren(...bloques);
+}
+setInterval(() => { if (location.hash === "#deportes" && !document.hidden) cargarFutbol(); }, 60000);
+
 /* ---------- inflación ---------- */
 const inflacion = el("div");
 const mes = f => { const t = new Date(f.slice(0, 7) + "-15T12:00:00").toLocaleDateString("es-AR", {month:"long", year:"numeric"}); return t[0].toUpperCase() + t.slice(1); };
@@ -458,7 +557,7 @@ function tabla(filas) {
   for (const [a, b] of filas) { const f = el("div", null, "cab"); f.append(el("span", a), el("b", b)); t.append(f); }
   return t;
 }
-const firmado = v => (v > 0 ? "+" : "") + num(v, 1) + "%";
+const firmado = v => Math.abs(v) < 0.05 ? "0%" : (v > 0 ? "+" : "") + num(v, 1) + "%";
 function porAnio(todo) {
   const caja = el("div"), ultimo = +todo.at(-1).fecha.slice(0, 4), filas = [];
   for (let a = ultimo; a > ultimo - 8; a--) {
