@@ -369,14 +369,27 @@ matchMedia("(min-width:1150px)").addEventListener("change", () => dibujar());
 let orden = "var", abierta = null;
 const cambio = (x, k) => k === "var" ? x.var : x[k] ? (x.precio / x[k] - 1) * 100 : null;
 const signo = p => p == null ? el("span", "—", "mu") : el("span", (p > 0 ? "▲ " : p < 0 ? "▼ " : "") + num(Math.abs(p), 1) + "%", p > 0 ? "sube" : p < 0 ? "baja" : "");
+// Inflación acumulada de los últimos n meses publicados por el INDEC
+let infl = [];
+const inflAcum = n => infl.length < n ? null : (infl.slice(-n).reduce((a, m) => a * (1 + m.valor / 100), 1) - 1) * 100;
+const hastaInfl = () => { const [a, m] = infl.at(-1).fecha.split("-"); return m + "/" + a; };
+function contraInflacion(x) {
+  const v = cambio(x, "doce"), i = inflAcum(12);
+  if (v == null || i == null) return null;
+  const p = el("div", null, "vars");
+  const s = el("span"); s.append(el("span", "12 m contra inflación (aprox.) ", "mu"), signo(((1 + v / 100) / (1 + i / 100) - 1) * 100));
+  p.append(s); return p;
+}
 function tarjeta(x, moneda, clave) {
   const c = el("div", null, "c accion"), cab = el("button", null, "cab"); cab.type = "button";
   const izq = el("span"); izq.append(el("b", x.simbolo), el("span", " " + x.nombre, "mu"));
   cab.append(izq, el("b", moneda + " " + num(x.precio)));
   const vars = el("div", null, "vars");
   for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","Año"],["doce","12 m"]]) { const s = el("span"); s.append(el("span", t + " ", "mu"), signo(cambio(x, k))); vars.append(s); }
+  const real = moneda === "$" ? contraInflacion(x) : null;
   cab.onclick = () => { abierta = abierta === clave ? null : clave; dibujar(); };
   c.append(cab, vars);
+  if (real) c.append(real);
   if (abierta === clave && x.serie?.length > 1) c.append(grafico(x.serie, moneda));
   return c;
 }
@@ -388,8 +401,9 @@ function tablaAcciones() {
     const boton = el("button", "Ordenar: " + t, orden === k ? "on" : ""); boton.type = "button"; boton.onclick = () => { orden = k; dibujar(); }; botones.append(boton);
   }
   caja.append(botones, el("p", "Tocá una acción para ver su gráfico.", "mu"));
-  const grupos = [{grupo:"Acciones argentinas (en pesos)", lista:b.lista || [], moneda:"$"},
-    ...(b.exterior || []).map(g => ({grupo:g.grupo + " (en dólares)", lista:g.lista, moneda:"US$"}))];
+  if (infl.length >= 12) caja.append(el("p", "«Contra inflación» compara la variación en pesos de 12 meses con la inflación del INDEC (" + num(inflAcum(12)) + "% en los 12 meses hasta " + hastaInfl() + "). Negativo: perdió poder de compra. Los períodos no coinciden exactamente, por eso es aproximado.", "mu"));
+  const grupos = [{grupo:"Acciones argentinas · precio y variación en pesos", lista:b.lista || [], moneda:"$"},
+    ...(b.exterior || []).map(g => ({grupo:g.grupo + " · precio y variación en dólares", lista:g.lista, moneda:"US$"}))];
   for (const g of grupos) {
     if (!g.lista.length) continue;
     caja.append(el("h2", g.grupo));
@@ -405,7 +419,7 @@ function tablaAcciones() {
 function granos() {
   const caja = el("div"), lista = datos.granos?.lista || [];
   if (!lista.length) return caja;
-  caja.append(el("h2", "Granos en Rosario ($ por tonelada)"), el("p", "Tocá un grano para ver su gráfico y el precio de cada día.", "mu"));
+  caja.append(el("h2", "Granos en Rosario · precio y variación en pesos, por tonelada"), el("p", "Tocá un grano para ver su gráfico y el precio de cada día.", "mu"));
   for (const x of lista) {
     const nombre = (x.usd ? "US$ " + num(x.usd) + " · " : "") + "rueda del " + x.dia.split("-").reverse().join("/");
     caja.append(tarjeta({...x, nombre}, "$", "grano" + x.simbolo));
@@ -521,9 +535,10 @@ const acumulado = lista => (lista.reduce((t, x) => t * (1 + x.valor / 100), 1) -
 async function cargarInflacion() {
   let d;
   let todo;
-  try { todo = await traer("https://api.argentinadatos.com/v1/finanzas/indices/inflacion"); d = todo.slice(-120); }
+  try { todo = await traer("https://api.argentinadatos.com/v1/finanzas/indices/inflacion"); d = todo.slice(-120); infl = todo.slice(-12); }
   catch { if (!inflacion.children.length) inflacion.append(el("p", "No se pudo cargar la inflación. Probá más tarde.")); return; }
   if (inflacion.dataset.hasta === d.at(-1).fecha) return;
+  if (["#acciones", "#agro"].includes(location.hash)) setTimeout(dibujar);
   inflacion.dataset.hasta = d.at(-1).fecha; inflacion.replaceChildren();
   const ult = d.at(-1), doce = d.slice(-12), anio = d.filter(x => x.fecha.startsWith(ult.fecha.slice(0, 4)));
   const grilla = el("div", null, "grid");
