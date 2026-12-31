@@ -4,9 +4,9 @@
     {"id": "mundo_finanzas", "nombre": "Finanzas del mundo", "max": 15},
     {"id": "agro", "nombre": "Agro", "max": 20},
     {"id": "leyes", "nombre": "Leyes", "max": 30, "horas": 96},
-    {"id": "politica", "nombre": "Política", "max": 10},
+    {"id": "politica", "nombre": "Política", "max": 20},
     {"id": "mundo", "nombre": "Mundo", "max": 8},
-    {"id": "deportes", "nombre": "Deportes", "max": 6}
+    {"id": "deportes", "nombre": "Deportes", "max": 20}
   ],
   "fuentes": [
     {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/", "fija": true, "solo": ["/leyes-y-comentarios/", "/justicia/"]},
@@ -20,6 +20,7 @@
     {"medio": "Google News", "seccion": "mundo_finanzas", "buscar": "Wall Street OR \"Reserva Federal\" OR mercados globales"},
     {"medio": "Google News", "seccion": "politica", "buscar": "gobierno OR Congreso Argentina política"},
     {"medio": "Google News", "seccion": "mundo", "buscar": "internacional geopolítica"},
+    {"medio": "Google News", "seccion": "deportes", "buscar": "\"River Plate\"", "fija": true, "tope": 14},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"selección argentina\" OR Libertadores OR \"Fórmula 1\""},
     {"medio": "Bichos de Campo", "seccion": "agro", "url": "https://bichosdecampo.com/feed/"},
     {"medio": "Infocampo", "seccion": "agro", "url": "https://www.infocampo.com.ar/feed/"},
