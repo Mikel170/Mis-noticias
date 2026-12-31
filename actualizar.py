@@ -345,6 +345,32 @@ def acciones(cfg, ahora):
             "historial_afuera": bool(os.environ.get("ALPHAVANTAGE_API_KEY", "").strip())}, fallas + otras
 
 
+def granos(ahora):
+    """Pizarra de Rosario (Cámara Arbitral de Cereales), publicada por granos.ar."""
+    api = "https://granosar.lfcaucino.workers.dev/api/v1"
+    try:
+        serie = json.loads(bajar(api + "/pizarra/historico?dias=365", espera=40))["data"]["serie"]
+        try:
+            hoy = json.loads(bajar(api + "/pizarra"))["data"]["granos"]
+        except Exception:
+            hoy = {}
+        lista = []
+        for clave_grano, nombre in (("soja", "Soja"), ("maiz", "Maíz"), ("trigo", "Trigo"), ("girasol", "Girasol"), ("sorgo", "Sorgo")):
+            filas = sorted((f["fecha"], f[clave_grano]) for f in serie if f.get(clave_grano))
+            if len(filas) < 30:
+                continue
+            fecha_rueda, precio = filas[-1]
+            usd = (hoy.get(clave_grano) or {}).get("usd_tn")
+            lista.append({**referencias(filas, ahora), "simbolo": nombre, "precio": precio, "dia": fecha_rueda, "usd": usd,
+                          "var": round((precio / filas[-2][1] - 1) * 100, 2),
+                          "serie": [{"fecha": d, "v": v} for d, v in filas[-250:]]})
+        if not lista:
+            raise ValueError("sin precios")
+        return {"lista": lista}, []
+    except Exception as e:
+        return (publicado("data.json") or {}).get("granos") or {"lista": []}, [f"Precios de granos: {type(e).__name__}"]
+
+
 def turno(ahora):
     """Último horario de análisis que ya pasó."""
     opciones = [(ahora - timedelta(days=d)).replace(hour=h, minute=0, second=0, microsecond=0)
@@ -404,9 +430,10 @@ def main():
     datos, f2 = mercado()
     analisis, f3 = analizar(secciones, ahora)
     bolsa, f4 = acciones(cfg, ahora)
-    f2 = f2 + f4
+    cereales, f5 = granos(ahora)
+    f2 = f2 + f4 + f5
     fallas += f2 + ([f3] if f3 else [])
-    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas, "acciones": bolsa,
+    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas, "acciones": bolsa, "granos": cereales,
               "secciones": [{**s, "noticias": secciones[s["id"]]} for s in cfg["secciones"]]}
     (RAIZ / "sitio" / "data.json").write_text(json.dumps(salida, ensure_ascii=False), "utf-8")
     print(sum(map(len, secciones.values())), "noticias. Fallas:", fallas or "ninguna")
