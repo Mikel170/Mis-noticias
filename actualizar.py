@@ -112,7 +112,7 @@ def sobra(n):
         return (n.get("medio") not in MEDIOS_FINANZAS or bool(RUTA_NO_FINANZAS.search(n["link"]))
                 or (bool(AFUERA.search(t)) and "argentin" not in t.lower())
                 or not TEMA_FINANZAS.search(t + " " + n.get("resumen", "")))
-    if s == "leyes" and re.search(r"corte suprema de (california|estados unidos|ee\.? ?uu|chile|m[eé]xico|israel|brasil|justicia de (per[uú]|la naci[oó]n de m[eé]xico))|\bsoles\b|broadway", t, re.I):
+    if s == "leyes" and re.search(r"corte suprema de (california|estados unidos|ee\.? ?uu|chile|m[eé]xico|israel|brasil|justicia de (per[uú]|la naci[oó]n de m[eé]xico))|\bsoles\b|broadway|es feriado|se decret[oó] feriado|expresidente de panam|martinelli", t, re.I):
         return True
     if s == "leyes":
         # Google News a veces manda el nombre de la sección ("Civil", "Laboral") como título.

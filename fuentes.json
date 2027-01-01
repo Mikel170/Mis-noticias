@@ -38,8 +38,6 @@
     {"medio": "El Economista", "seccion": "finanzas", "url": "https://eleconomista.com.ar/feed/", "fija": true, "tope": 5},
     {"medio": "Bloomberg Línea", "seccion": "mundo_finanzas", "url": "https://www.bloomberglinea.com/arc/outboundfeeds/rss.xml", "fija": true, "tope": 5},
     {"medio": "PsyPost", "seccion": "psicologia", "url": "https://www.psypost.org/feed/", "fija": true, "tope": 5},
-    {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/justicia/feed/", "fija": true},
-    {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/leyes-y-comentarios/feed/", "fija": true},
     {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/?paged=2", "fija": true, "solo": ["/leyes-y-comentarios/", "/justicia/"]},
     {"medio": "Infobae", "seccion": "leyes", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/judiciales/", "fija": true, "tope": 10},
     {"medio": "Google News", "seccion": "leyes", "dias": 4, "buscar": "Córdoba (fallo OR juicio OR sentencia OR amparo) (Cámara OR juzgado OR Justicia)", "fija": true, "tope": 8},
