@@ -6,8 +6,8 @@
     {"id": "leyes", "nombre": "Leyes", "max": 30, "horas": 96},
     {"id": "politica", "nombre": "Política", "max": 20},
     {"id": "mundo", "nombre": "Mundo", "max": 12, "max_por_medio": 5},
-    {"id": "psicologia", "nombre": "Psicología", "max": 20, "max_por_medio": 6, "horas": 168},
-    {"id": "nutricion", "nombre": "Nutrición", "max": 20, "max_por_medio": 6, "horas": 168},
+    {"id": "psicologia", "nombre": "Psicología", "max": 20, "max_por_medio": 5, "horas": 720},
+    {"id": "nutricion", "nombre": "Nutrición", "max": 20, "max_por_medio": 5, "horas": 720},
     {"id": "deportes", "nombre": "Deportes", "max": 20}
   ],
   "fuentes": [
@@ -27,11 +27,23 @@
     {"medio": "Google News", "seccion": "mundo_finanzas", "buscar": "Wall Street OR \"Reserva Federal\" OR mercados globales"},
     {"medio": "Google News", "seccion": "politica", "buscar": "gobierno OR Congreso Argentina política"},
     {"medio": "Google News", "seccion": "mundo", "buscar": "internacional geopolítica"},
-    {"medio": "Google News", "seccion": "psicologia", "dias": 4, "buscar": "psicología OR \"salud mental\" OR psicoterapia OR neurociencia", "fija": true},
-    {"medio": "Google News", "seccion": "nutricion", "dias": 4, "buscar": "nutrición OR nutricionista OR \"alimentación saludable\" OR \"nutrición deportiva\"", "fija": true},
+    {"medio": "Google News", "seccion": "psicologia", "dias": 4, "buscar": "psicología OR \"salud mental\" OR psicoterapia OR neurociencia"},
+    {"medio": "Google News", "seccion": "nutricion", "dias": 4, "buscar": "nutrición OR nutricionista OR \"alimentación saludable\" OR \"nutrición deportiva\""},
     {"medio": "Google News", "seccion": "psicologia", "dias": 7, "buscar": "site:theconversation.com psicología OR \"salud mental\" OR cerebro", "fija": true},
     {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "site:theconversation.com nutrición OR alimentación OR dieta", "fija": true},
     {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "estudio dieta salud OR proteínas OR obesidad OR \"alimentos ultraprocesados\""},
+    {"medio": "Google News", "seccion": "psicologia", "idioma": "en", "dias": 30, "buscar": "site:apa.org", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "psicologia", "idioma": "en", "dias": 30, "buscar": "site:psychologicalscience.org", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "psicologia", "idioma": "en", "dias": 30, "buscar": "site:nimh.nih.gov", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "psicologia", "idioma": "en", "dias": 30, "buscar": "site:bps.org.uk", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "psicologia", "idioma": "en", "dias": 30, "buscar": "site:psypost.org", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "psicologia", "idioma": "en", "dias": 30, "buscar": "site:sciencedaily.com psychology", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "nutricion", "idioma": "en", "dias": 30, "buscar": "site:nutritionsource.hsph.harvard.edu", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "nutricion", "idioma": "en", "dias": 30, "buscar": "site:health.harvard.edu", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "nutricion", "idioma": "en", "dias": 30, "buscar": "site:ods.od.nih.gov", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "nutricion", "idioma": "en", "dias": 30, "buscar": "site:examine.com", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "nutricion", "idioma": "en", "dias": 30, "buscar": "site:sciencedaily.com nutrition", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "nutricion", "idioma": "en", "dias": 30, "buscar": "site:bjsm.bmj.com OR site:jissn.biomedcentral.com", "fija": true, "tope": 4},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"River Plate\"", "fija": true, "tope": 10},
     {"medio": "La Página Millonaria", "seccion": "deportes", "url": "https://lapaginamillonaria.com/rss/feed", "fija": true, "tope": 6},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"selección argentina\" OR Libertadores OR \"Fórmula 1\""},
@@ -45,5 +57,5 @@
   "acciones": {"GGAL": "Grupo Galicia", "YPFD": "YPF", "PAMP": "Pampa Energía", "BMA": "Banco Macro", "BBAR": "BBVA Argentina", "TXAR": "Ternium Argentina", "ALUA": "Aluar", "TGSU2": "Transportadora Gas del Sur", "CEPU": "Central Puerto", "LOMA": "Loma Negra", "TECO2": "Telecom", "EDN": "Edenor"},
   "exterior": {"Argentinas en Wall Street": {"GGAL": "Galicia", "YPF": "YPF", "BMA": "Macro", "BBAR": "BBVA Argentina", "PAM": "Pampa", "VIST": "Vista", "MELI": "Mercado Libre"}, "Wall Street": {"AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "AMZN": "Amazon", "GOOGL": "Alphabet", "META": "Meta", "TSLA": "Tesla", "KO": "Coca-Cola"}},
   "splits": {"YPFD": [["2026-08-03", 10]]},
-  "confiables": ["ambito.com", "cronista.com", "infobae.com", "lanacion.com.ar", "clarin.com", "perfil.com", "eleconomista.com.ar", "iprofesional.com", "baenegocios.com", "forbesargentina.com", "bloomberglinea.com", "reuters.com", "apnews.com", "bbc.com", "dw.com", "france24.com", "cnn.com", "elpais.com", "efe.com", "swissinfo.ch", "chequeado.com", "ft.com", "expansion.com", "marketscreener.com", "investing.com", "cadena3.com", "lavoz.com.ar", "puntal.com.ar", "lacapital.com.ar", "rionegro.com.ar", "losandes.com.ar", "tn.com.ar", "pagina12.com.ar", "eldiarioar.com", "ole.com.ar", "tycsports.com", "espn.com.ar", "bichosdecampo.com", "infocampo.com.ar", "agrofy.com.ar", "bcr.com.ar", "diariojudicial.com", "palabrasdelderecho.com.ar", "comercioyjusticia.info", "abogados.com.ar", "elderecho.com.ar", "saij.gob.ar", "argentina.gob.ar", "boletinoficial.gob.ar", "csjn.gov.ar", "cij.gov.ar", "theconversation.com", "agenciasinc.es", "conicet.gov.ar", "unc.edu.ar", "who.int", "paho.org", "intramed.net"]
+  "confiables": ["ambito.com", "cronista.com", "infobae.com", "lanacion.com.ar", "clarin.com", "perfil.com", "eleconomista.com.ar", "iprofesional.com", "baenegocios.com", "forbesargentina.com", "bloomberglinea.com", "reuters.com", "apnews.com", "bbc.com", "dw.com", "france24.com", "cnn.com", "elpais.com", "efe.com", "swissinfo.ch", "chequeado.com", "ft.com", "expansion.com", "marketscreener.com", "investing.com", "cadena3.com", "lavoz.com.ar", "puntal.com.ar", "lacapital.com.ar", "rionegro.com.ar", "losandes.com.ar", "tn.com.ar", "pagina12.com.ar", "eldiarioar.com", "ole.com.ar", "tycsports.com", "espn.com.ar", "bichosdecampo.com", "infocampo.com.ar", "agrofy.com.ar", "bcr.com.ar", "diariojudicial.com", "palabrasdelderecho.com.ar", "comercioyjusticia.info", "abogados.com.ar", "elderecho.com.ar", "saij.gob.ar", "argentina.gob.ar", "boletinoficial.gob.ar", "csjn.gov.ar", "cij.gov.ar", "theconversation.com", "agenciasinc.es", "conicet.gov.ar", "unc.edu.ar", "who.int", "paho.org", "intramed.net", "apa.org", "psychologicalscience.org", "nimh.nih.gov", "bps.org.uk", "psypost.org", "sciencedaily.com", "harvard.edu", "nih.gov", "examine.com", "bmj.com", "biomedcentral.com"]
 }

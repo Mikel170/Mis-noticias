@@ -113,8 +113,9 @@ def confiable(url, dominios):
 
 
 def leer_feed(f, confiables=()):
+    region = {"hl": "en-US", "gl": "US", "ceid": "US:en"} if f.get("idioma") == "en" else {"hl": "es-419", "gl": "AR", "ceid": "AR:es-419"}
     url = f.get("url") or ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
-        {"q": f["buscar"] + f" when:{f.get('dias', 1)}d", "hl": "es-419", "gl": "AR", "ceid": "AR:es-419"}))
+        {"q": f["buscar"] + f" when:{f.get('dias', 1)}d", **region}))
     raiz = ET.fromstring((bajar_con_reintentos if "news.google.com" in url else bajar)(url))
     for it in raiz.iter():
         if it.tag.split("}")[-1] not in ("item", "entry"):
