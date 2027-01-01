@@ -1,82 +1,74 @@
 {
- "generado": "2026-12-31T18:55:37.469008-03:00",
+ "generado": "2027-01-01T14:31:17.478082-03:00",
  "temas": [
   {
-   "tema": "Ciberataque al sistema financiero y bloqueo masivo de tarjetas",
-   "que_paso": "Un ciberataque contra Prisma obligó a bloquear miles de tarjetas de crédito Visa, Mastercard y American Express de distintos bancos tras la filtración de datos de los plásticos, con estimaciones de cerca de un millón de tarjetas comprometidas. Comenzó el proceso de reposición de los plásticos afectados.",
-   "por_que_importa": "Afecta la operatoria de miles de usuarios del sistema financiero argentino y obliga a las entidades bancarias a reemplazar tarjetas en pleno feriado de Año Nuevo.",
-   "fuentes": [
-    {
-     "medio": "Ámbito",
-     "link": "https://www.ambito.com/finanzas/ciberataque-y-bloqueo-tarjetas-credito-que-deben-hacer-los-usuarios-afectados-n6361584"
-    },
-    {
-     "medio": "Ámbito",
-     "link": "https://www.ambito.com/finanzas/ciberataque-el-sistema-financiero-bloquean-miles-tarjetas-credito-distintos-bancos-hackeo-n6361580"
-    },
-    {
-     "medio": "La Nación",
-     "link": "https://www.lanacion.com.ar/economia/un-ciberataque-a-prisma-obligo-a-bloquear-miles-de-tarjetas-de-credito-visa-mastercard-y-american-nid31122026/"
-    }
-   ]
-  },
-  {
-   "tema": "Compras netas del Banco Central al cierre de 2026",
-   "que_paso": "El Banco Central de la República Argentina (BCRA) finalizó el año 2026 con un saldo de compras netas por US$ 17.148 millones.",
-   "por_que_importa": "Muestra el resultado acumulado de intervención compradora de divisas que consolidó la autoridad monetaria durante todo el año.",
-   "fuentes": [
-    {
-     "medio": "Diario El Norte - San Nicolás",
-     "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQNmgtMzU2VzFiNnJWSmRiamVyV1lRMWJVU1VxU01SVWw5RzZ3Z2NRY3hKdmN5WmVnZnFzMW9xdF95TGVBUGxUOFVaanJmT3prTjJlQXoyYVpnMEM3NWM1SHJGeEY3SjBPa0FCS1djb1VGVHd4THprYnFnOFpKN1F5dEpvWlpuWXp4R1B0S0JJcGhmMlJlOHloUGhvRnpVcTQzM2hhbWE5VS1VWUJLOFg3cktaRXZlaTJHVXBCVkJTbnF3Q3R5?oc=5"
-    }
-   ]
-  },
-  {
-   "tema": "Alivio fiscal al agro por reducción de retenciones",
-   "que_paso": "La Sociedad Rural informó que la baja de derechos de exportación en soja, maíz, sorgo y girasol a partir de 2027 permitirá a los productores recuperar US$ 380 millones, a la vez que reclamó su eliminación definitiva por ley.",
-   "por_que_importa": "Afecta de forma directa los ingresos proyectados del sector agropecuario y su esquema impositivo para las exportaciones del próximo año.",
+   "tema": "Ciberataque a Prisma Medios de Pago y tarjetas bloqueadas",
+   "que_paso": "Un acceso no autorizado en Prisma Medios de Pago forzó el bloqueo masivo y preventivo de miles de tarjetas de crédito en el país y obligó a activar recambios sin costo.",
+   "por_que_importa": "Según La Nación, Ámbito y Diario Río Negro, el incidente obligó al Banco Central y a especialistas a emitir pautas para que los usuarios verifiquen sus plásticos por vías oficiales, desconozcan consumos atribuidos a terceros y extremen cuidados frente a estafas.",
    "fuentes": [
     {
      "medio": "La Nación",
-     "link": "https://www.lanacion.com.ar/economia/campo/retenciones-segun-la-rural-la-baja-del-impuesto-permitira-a-los-productores-recuperar-us380-millones-nid31122026/"
+     "link": "https://www.lanacion.com.ar/economia/que-deben-hacer-los-afectados-por-el-ciberataque-que-bloqueo-miles-de-tarjetas-de-credito-en-la-nid01012027/"
+    },
+    {
+     "medio": "Ámbito",
+     "link": "https://www.ambito.com/finanzas/hackeo-prisma-como-desconocer-un-consumo-la-tarjeta-credito-y-reclamar-el-banco-n6361646"
+    },
+    {
+     "medio": "La Nación",
+     "link": "https://www.lanacion.com.ar/economia/que-se-sabe-del-hackeo-que-obligo-a-bloquear-miles-de-tarjetas-de-credito-en-la-argentina-nid01012027/"
     }
    ]
   },
   {
-   "tema": "Balance anual de inversiones: bonos en pesos, Cedears y acciones argentinas",
-   "que_paso": "Los bonos en pesos superaron al dólar a lo largo de 2026 y los Cedears del sector salud (con Moderna subiendo más del 684%) y ciberseguridad encabezaron los rendimientos, mientras que las acciones argentinas cerraron un año de bajas y volatilidad en Wall Street frente a un 2027 electoral.",
-   "por_que_importa": "Resume los resultados de las principales alternativas de inversión del mercado local, marcando qué activos le ganaron a la divisa y cuáles quedaron rezagados.",
+   "tema": "Cotizaciones del dólar oficial y dólar blue",
+   "que_paso": "El dólar oficial opera a $1655 para la venta en el Banco Nación, mientras que el dólar blue se ubica en los $1715 para la misma operación.",
+   "por_que_importa": "Según La Nación, estas cotizaciones marcan las referencias de precio vigentes para la compra y venta de divisas en el inicio del año.",
    "fuentes": [
     {
-     "medio": "Ámbito",
-     "link": "https://www.ambito.com/finanzas/las-acciones-argentinas-operan-volatilidad-wall-street-y-cierran-un-ano-bajas-n6361575"
-    },
-    {
-     "medio": "LA17",
-     "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNRzEzU1dfREZzaUZvaFdxMXY4aEs4TlNJS1lLeFBDMzd0UTFXZjdfWXU1NXZmZURuWV9YV0FBMzZhZkprb1FLRW9yNEd2T1RRN2ZhT3ZiUWlMOUt0Zkx0Q1RBc0lUa2g4eVh1SjlkMm83UnkxMzlkcW8wQjV3eHgzRGVTd0lfOG1JRXlhdFd3OFhmQVNua1RmSXZfRHozVF90d0dsS0RqcEo5TXdveGxHRlNZVnkyYnhZMENCSy16c3dzYnVQekRUNg?oc=5"
-    },
-    {
-     "medio": "El Esquiú",
-     "link": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPZDNRckZGUjFfVzM0SEtNdUM4QWhmWlpRRThNNmhuRFlES2JGVHNza2NSeTBuUm5YV1k1MWJwelJMUTJMc29qUl9zMmt1Z0p6VkxMWFBISmJsOFRwSnlUWjRyZnl2bjVqT2V4X2FVUk8wMVE1ZHdWWk5RVENJcUxKV3VZU3pESXp2NzVucnhxT2xqbnE1MWZ2eUIyXzhSd2M3SkxwS2l1bjdLa25mUVJDTENnZUxnN1dNZVZCM010TnE0dVVYbmdMdmVMVnI2U3JIRWFyQUFheF80aF92VXJwT3F0eThPZk0?oc=5"
+     "medio": "La Nación",
+     "link": "https://www.lanacion.com.ar/economia/dolar/dolar-hoy-y-dolar-blue-en-vivo-a-cuanto-cotiza-el-oficial-y-cual-es-el-precio-del-paralelo-este-nid01012027/"
     }
    ]
   },
   {
-   "tema": "Fuerte caída de Wall Street y salto del petróleo en el cierre del año",
-   "que_paso": "Wall Street cerró su última jornada de 2026 con marcadas pérdidas arrastrado por nuevos aranceles estadounidenses, dudas sobre la Reserva Federal y un salto de más del 5% en el petróleo debido a ataques contra buques y tensiones con Irán.",
-   "por_que_importa": "Condiciona el clima financiero internacional y los costos energéticos globales en la transición hacia el nuevo año económico.",
+   "tema": "Inicio del esquema de baja gradual de retenciones al campo",
+   "que_paso": "El 1° de enero comenzó a regir una reducción paulatina de los derechos de exportación para la soja, el maíz, el sorgo y el girasol.",
+   "por_que_importa": "Según Ámbito, la medida representará un costo fiscal estimado en u$s415 millones durante el primer año y de u$s1.224 millones en 2028, superando los u$s1,6 millones en dos años.",
    "fuentes": [
     {
      "medio": "Ámbito",
-     "link": "https://www.ambito.com/finanzas/wall-street-retrocede-la-ultima-rueda-del-ano-la-disparada-del-petroleo-y-los-nuevos-aranceles-eeuu-n6361427"
+     "link": "https://www.ambito.com/economia/arranca-la-baja-retenciones-gradual-el-campo-el-costo-fiscal-superara-los-us16-millones-dos-anos-n6361662"
+    }
+   ]
+  },
+  {
+   "tema": "Aumentos en tarifas y servicios esenciales para enero de 2027",
+   "que_paso": "Entraron en vigor las actualizaciones de precios programadas para el inicio del mes sobre distintos rubros del costo de vida.",
+   "por_que_importa": "Según La Nación, los incrementos afectan directamente los gastos cotidianos al incidir sobre el transporte, la energía, el agua, los peajes, las cuotas de prepagas y los alquileres.",
+   "fuentes": [
+    {
+     "medio": "La Nación",
+     "link": "https://www.lanacion.com.ar/economia/los-aumentos-establecidos-para-enero-del-2027-que-servicios-actualizan-su-valor-este-mes-nid01012027/"
+    }
+   ]
+  },
+  {
+   "tema": "Proyecciones económicas del Presidente y rechazo al 'plan platita'",
+   "que_paso": "El presidente Javier Milei proyectó que la economía puede crecer entre un 7% y un 8% anual y afirmó que buscará la reelección sin apelar a medidas de expansión del gasto electoral.",
+   "por_que_importa": "Según reportaron Ámbito, Cronista y La Nación, el mandatario ratificó la defensa de su programa económico de cara al año electoral, descartando estímulos fiscales extraordinarios.",
+   "fuentes": [
+    {
+     "medio": "Cronista",
+     "link": "https://www.cronista.com/economia-politica/milei-abrio-el-ano-electoral-con-una-promesa-economica-elogios-a-rosenblat-y-una-revelacion-sobre-trump/"
     },
     {
-     "medio": "El Economista",
-     "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNQmpkd2V0UC1tUlgzdmxmMTVGT3dHellWWEp6aFZlWFVSQ0RfOHdva3I0VjRfWlh5TkdLdUZ2VllPdExDM1JGT19fY1h4eWFHbHNodnhaUGtXZElwUm0xRlgxR2tDV0QxLVNIQWJ0ZkFxRXlEdTc3eUNwZHRLLVhQa25XaUw5V05UUTNsSmxWLTNuZzJwa2pDSlVzUFB3TThPVkEyeGVEZjBCMVJVRHJIVl85Y3FaV1E3QUJnT2dzUjhwd2NwUVd1RXFOdlFFRHhLQ3hmT1RB0gHbAUFVX3lxTE1CYy0tTk9nNzdla3FFUDZVRE4tRFgyNUdfUDY5d3VJRWMyTndGMzhjY2wxbXVrQ29sdUVKZ3lkdUlNVnNrVzFIZkF4Z0VDSzBKTk8tTlBuNmlIMEZoTi1ZaU5PRlhDRHNnWnN4bkhSeGRYeXFra2JrVDZHdE9LQ04zOHFodXl1bmk1Tld2azlWVmtEN0ZVN09ES1FfeEpDWmJBbVFNTndYSDE0c1RwTTgzLTR4VE40WkVrdkRkdzZoN2hYc2FjTFRiOFJXS0o5Q1k5UkdXQXRsaXQwQQ?oc=5"
+     "medio": "Ámbito",
+     "link": "https://www.ambito.com/politica/javier-milei-prometio-ganar-las-elecciones-plan-platita-y-proyecto-un-crecimiento-el-8-anual-n6361643"
     },
     {
-     "medio": "Acento",
-     "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNUGx6Sy16bjBZdDNMVEZVNC1DNmFhQkw0amo4U1dNb3JnWkRrLThNSDJ0UEtURENjb0RySWNUd3ZVR1MxSlA3QWx6YW9MLWVkMlhhWk83aWxwN2RrMF8wNS12YmJjUUpWdVJoM2NKOTdpY3pEME96Z3kzN09YZXh2Y1dNbTZyOHc1U29GQlZaNWY2d0FCbU54cWc1ekZiMmRpVE4wTU8wQjVNcThqQm95Y1k0OV80ck0tTEHSAboBQVVfeXFMTVBsekstem4wWXQzTFRGVTQtQzZhYUJMNGpqOFNXTW9yZ1pEay04TUgydFBLVERDY29EckljVHd2VUdTMUpQN0FsemFvTC1lZDJYYVpPN2lscDdkazBfMDUtdmJiY1FKVnVSaDNjSjk3aWN6RDBPemd5MzdPWGV4dmNXTW02cjh3NVNvRkJWWjVmNndBQm1OeHFnNXpGYjJkaVROME1PMEI1TXE4akJveWNZNDlfNHJNLUxB?oc=5"
+     "medio": "La Nación",
+     "link": "https://www.lanacion.com.ar/politica/milei-descarto-un-plan-platita-para-el-ano-electoral-y-afirmo-que-la-economia-podria-crecer-entre-un-nid01012027/"
     }
    ]
   }
