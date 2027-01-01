@@ -297,7 +297,7 @@ function dibujar() {
   } else if (actual) {
     v.append(el("h2", actual.nombre));
     if (id === "finanzas") v.append(mercado());
-    if (id === "agro") v.append(granos());
+    if (id === "agro") v.append(granos(), hacienda(), el("h2", "Noticias del agro"));
     if (id === "deportes") { v.append(futbol); cargarFutbol(); }
     v.append(...porDias(actual));
   } else {
@@ -383,8 +383,9 @@ function contraInflacion(x) {
 function tarjeta(x, moneda, clave) {
   const c = el("div", null, "c accion"), cab = el("button", null, "cab"); cab.type = "button";
   const izq = el("span"); izq.append(el("b", x.simbolo), el("span", " " + x.nombre, "mu"));
-  cab.append(izq, el("b", moneda + " " + num(x.precio)));
+  cab.append(izq, el("b", moneda + " " + num(x.precio) + (x.unidad || "")));
   const vars = el("div", null, "vars");
+  if (x.unidad) vars.append(el("span", "Variación en pesos:", "mu"));
   for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","Año"],["doce","12 m"]]) { const s = el("span"); s.append(el("span", t + " ", "mu"), signo(cambio(x, k))); vars.append(s); }
   const real = moneda === "$" ? contraInflacion(x) : null;
   cab.onclick = () => { abierta = abierta === clave ? null : clave; dibujar(); };
@@ -416,18 +417,29 @@ function tablaAcciones() {
 }
 
 /* ---------- granos ---------- */
+function tarjetaAgro(x, unidad, clave) {
+  const enUsd = x.usd ? "En dólares: US$ " + num(x.usd) + " · " : "";
+  return tarjeta({...x, nombre:enUsd + "rueda del " + x.dia.split("-").reverse().join("/"), unidad}, "$", clave);
+}
 function granos() {
   const caja = el("div"), lista = datos.granos?.lista || [];
   if (!lista.length) return caja;
-  caja.append(el("h2", "Granos en Rosario · precio y variación en pesos, por tonelada"), el("p", "Tocá un grano para ver su gráfico y el precio de cada día.", "mu"));
-  for (const x of lista) {
-    const nombre = (x.usd ? "US$ " + num(x.usd) + " · " : "") + "rueda del " + x.dia.split("-").reverse().join("/");
-    caja.append(tarjeta({...x, nombre}, "$", "grano" + x.simbolo));
-  }
+  caja.append(el("h2", "Granos en Rosario · pesos por tonelada"), el("p", "El precio grande está en pesos; abajo, su equivalente en dólares. Las variaciones son en pesos. Tocá un grano para ver su gráfico.", "mu"));
+  for (const x of lista) caja.append(tarjetaAgro(x, " pesos/t", "grano" + x.simbolo));
   const fuente = el("p", "Precio de pizarra de la Cámara Arbitral de Cereales, vía ", "mu");
   fuente.append(enlace("granos.ar", "https://granos.ar/"), ". Sin operaciones, la pizarra puede ser estimada. Al productor se le descuentan flete y comisiones.");
-  const hacienda = el("p", "Hacienda: ", "mu"); hacienda.append(enlace("ver el Índice Novillo (INMAG) de Cañuelas →", "https://www.consignatarias.com.ar/mercado/inmag"));
-  caja.append(fuente, hacienda, el("h2", "Noticias del agro"));
+  caja.append(fuente);
+  return caja;
+}
+function hacienda() {
+  const caja = el("div"), lista = datos.hacienda?.lista || [];
+  caja.append(el("h2", "Hacienda en Cañuelas · pesos por kilo vivo"));
+  if (!lista.length) caja.append(el("p", "El precio del novillo aparece en la próxima actualización.", "mu"));
+  else caja.append(el("p", "Índice Novillo (INMAG). El equivalente en dólares usa el oficial de hoy. Las variaciones son en pesos.", "mu"));
+  for (const x of lista) caja.append(tarjetaAgro(x, " pesos/kg", "hacienda" + x.simbolo));
+  const fuente = el("p", "Fuente: ", "mu");
+  fuente.append(enlace("Mercado Agroganadero de Cañuelas", "https://www.mercadoagroganadero.com.ar/dll/hacienda2.dll/haciinfo000011"), ". El índice solo se calcula en ruedas con más de 300 novillos.");
+  caja.append(fuente);
   return caja;
 }
 
@@ -563,7 +575,7 @@ async function cargarInflacion() {
   calc.append(fila, res, el("div", "Toma la inflación de los meses posteriores al de origen, hasta el mes final inclusive. Es orientativo: un contrato o un juicio pueden fijar otro índice o tasa.", "mu"));
   calcular();
   inflacion.append(grilla, el("h2", "Variación mensual (%)"), barras, el("h2", "Actualizar un monto"), calc, el("p", "Fuente: INDEC, vía ArgentinaDatos. Verificá en indec.gob.ar antes de usar la cifra en un escrito.", "mu"),
-    porAnio(todo), bloque("Dólar contra inflación (12 meses)", caja => dolarInflacion(caja, d)), bloque("Riesgo país", riesgoPais), bloque("Actividad económica (EMAE)", actividad),
+    porAnio(todo), bloque("Inflación en dólares", caja => inflacionUsd(caja, d)), bloque("Dólar contra inflación (12 meses)", caja => dolarInflacion(caja, d)), bloque("Riesgo país", riesgoPais), bloque("Actividad económica (EMAE)", actividad),
     bloque("Plazo fijo contra inflación", caja => plazoFijo(caja, d)), bloque("Salarios contra inflación", caja => salarios(caja, d)),
     bloque("UVA", uva), bloque("Expectativas de inflación (REM)", caja => expectativas(caja, d)));
 }
@@ -602,6 +614,23 @@ async function dolarInflacion(caja, d) {
   }
   caja.className = ""; caja.replaceChildren(tabla(filas), el("p", reales.join(" · ") + ". Un número negativo significa que tener esos billetes quietos perdió poder de compra en pesos.", "mu"),
     el("p", "De " + mes(inicio + "-01") + " a " + mes(fin + "-01") + ", comparando el último precio de venta de cada mes.", "mu"));
+}
+// Inflación medida en dólares: cuánto subieron los precios una vez descontada la suba del dólar
+async function inflacionUsd(caja, d) {
+  const fin = d.at(-1).fecha.slice(0, 7), anio = fin.slice(0, 4);
+  const tramos = [["En el mes (" + mes(fin + "-01") + ")", 1], ["Acumulado " + anio, d.filter(x => x.fecha.startsWith(anio)).length], ["Últimos 12 meses", 12]];
+  const nodos = [];
+  for (const [casa, nombre] of [["oficial", "Con dólar oficial"], ["blue", "Con dólar blue"]]) {
+    const h = await traer("https://api.argentinadatos.com/v1/cotizaciones/dolares/" + casa);
+    const cierre = m => h.filter(x => x.fecha.startsWith(m)).at(-1)?.venta;
+    const filas = tramos.map(([t, n]) => {
+      const v = ((1 + acumulado(d.slice(-n)) / 100) / (cierre(fin) / cierre(d.at(-n - 1).fecha.slice(0, 7))) - 1) * 100;
+      if (!isFinite(v)) throw new Error("sin datos");
+      return [t, firmado(v)];
+    });
+    nodos.push(el("h3", nombre), tabla(filas));
+  }
+  caja.className = ""; caja.replaceChildren(...nodos, el("p", "Cálculo propio: inflación del INDEC descontando la suba del dólar (último precio de venta de cada mes). Positivo: los precios subieron en dólares, o sea que con los mismos dólares se compra menos. Negativo: lo contrario.", "mu"));
 }
 async function riesgoPais(caja) {
   const h = (await traer("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais")).map(x => ({fecha:x.fecha, v:x.valor}));
