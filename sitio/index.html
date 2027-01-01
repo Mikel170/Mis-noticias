@@ -435,8 +435,13 @@ function hacienda() {
   const caja = el("div"), lista = datos.hacienda?.lista || [];
   caja.append(el("h2", "Hacienda en Cañuelas · pesos por kilo vivo"));
   if (!lista.length) caja.append(el("p", "El precio del novillo aparece en la próxima actualización.", "mu"));
-  else caja.append(el("p", "Índice Novillo (INMAG). El equivalente en dólares usa el oficial de hoy. Las variaciones son en pesos.", "mu"));
+  else caja.append(el("p", "Arriba, el índice novillo (INMAG), con gráfico. El equivalente en dólares usa el oficial de hoy. Las variaciones son en pesos.", "mu"));
   for (const x of lista) caja.append(tarjetaAgro(x, " pesos/kg", "hacienda" + x.simbolo));
+  const cats = datos.hacienda?.categorias || [];
+  if (cats.length) caja.append(el("h3", "Por categoría (promedio de la rueda)"));
+  for (const x of cats) caja.append(tarjetaAgro(x, " pesos/kg", "categoria" + x.simbolo));
+  const recria = el("p", "Recría e invernada no se venden en Cañuelas: ", "mu"); recria.append(enlace("ver ROSGAN →", "https://www.rosgan.com.ar/"));
+  caja.append(recria);
   const fuente = el("p", "Fuente: ", "mu");
   fuente.append(enlace("Mercado Agroganadero de Cañuelas", "https://www.mercadoagroganadero.com.ar/dll/hacienda2.dll/haciinfo000011"), ". El índice solo se calcula en ruedas con más de 300 novillos.");
   caja.append(fuente);
