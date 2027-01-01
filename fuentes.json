@@ -5,7 +5,7 @@
     {"id": "agro", "nombre": "Agro", "max": 20},
     {"id": "leyes", "nombre": "Leyes", "max": 30, "horas": 96},
     {"id": "politica", "nombre": "Política", "max": 20},
-    {"id": "mundo", "nombre": "Mundo", "max": 12},
+    {"id": "mundo", "nombre": "Mundo", "max": 12, "max_por_medio": 5},
     {"id": "deportes", "nombre": "Deportes", "max": 20}
   ],
   "fuentes": [

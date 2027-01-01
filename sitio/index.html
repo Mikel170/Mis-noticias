@@ -20,6 +20,7 @@ header div,main,#barra{max-width:860px;margin:auto}header h1{margin:0 0 4px;font
 nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;gap:8px;overflow-x:auto;justify-content:safe center}
 nav a{white-space:nowrap;border:2px solid var(--c);border-radius:99px;padding:5px 14px;color:var(--tx);text-decoration:none;font-size:.88rem;font-weight:600}
 nav a.on{background:var(--c);color:#fff}
+@media (min-width:900px){nav{flex-wrap:wrap}}
 input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
 button{cursor:pointer}
 #barra{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}#buscar{flex:1 1 120px;min-width:0}
@@ -237,13 +238,14 @@ girar.onclick = () => { [de.value, a.value] = [a.value, de.value]; convertir(); 
 const fila = el("div", null, "fila"); fila.append(monto, de, girar, a, tipo);
 conversor.append(fila, res, nota_c);
 for (const x of [monto, de, a, tipo]) x.addEventListener("input", convertir);
+const conPesos = () => de.value === "ARS" || a.value === "ARS";
 function precio(moneda) {
   if (moneda === "ARS") return {compra:1, venta:1};
-  if (moneda === "USD") return monedas.dolares?.find(x => x.casa === tipo.value);
+  if (moneda === "USD") return monedas.dolares?.find(x => x.casa === (conPesos() ? tipo.value : "oficial"));
   return monedas.otras?.find(x => x.moneda === moneda);
 }
 function convertir() {
-  tipo.hidden = de.value !== "USD" && a.value !== "USD";
+  tipo.hidden = !conPesos() || (de.value !== "USD" && a.value !== "USD");
   const o = precio(de.value), d = precio(a.value), m = parseFloat(monto.value);
   if (!o || !d) { res.textContent = "Cotizaciones no disponibles."; nota_c.textContent = ""; return; }
   if (!(m >= 0)) { res.textContent = "Escribí un monto."; return; }
@@ -419,7 +421,15 @@ matchMedia("(min-width:1150px)").addEventListener("change", () => dibujar());
 
 /* ---------- acciones ---------- */
 let orden = "var", abierta = null;
-const cambio = (x, k) => k === "var" ? x.var : x[k] ? (x.precio / x[k] - 1) * 100 : null;
+// ¿Ya abrió la primera rueda del año? (primer día hábil desde el 2 de enero, 11 h de Argentina; no contempla feriados extra)
+function huboRuedaEsteAnio() {
+  const ar = new Date(Date.now() - 3 * 36e5), d = new Date(Date.UTC(ar.getUTCFullYear(), 0, 2, 11));
+  while (d.getUTCDay() % 6 === 0) d.setUTCDate(d.getUTCDate() + 1);
+  return ar >= d;
+}
+// Granos y hacienda traen la fecha de su rueda; las acciones no.
+const sinRueda = x => x.dia ? +x.dia.slice(0, 4) < new Date().getFullYear() : !huboRuedaEsteAnio();
+const cambio = (x, k) => k === "var" ? x.var : k === "anio" && sinRueda(x) ? null : x[k] ? (x.precio / x[k] - 1) * 100 : null;
 const signo = p => p == null ? el("span", "—", "mu") : el("span", (p > 0 ? "▲ " : p < 0 ? "▼ " : "") + num(Math.abs(p), 1) + "%", p > 0 ? "sube" : p < 0 ? "baja" : "");
 // Inflación acumulada de los últimos n meses publicados por el INDEC
 let infl = [];
