@@ -45,6 +45,8 @@
     {"medio": "Science Daily", "seccion": "nutricion", "url": "https://www.sciencedaily.com/rss/health_medicine/nutrition.xml", "fija": true, "tope": 4},
     {"medio": "Google News", "seccion": "leyes", "dias": 4, "buscar": "\"TSJ de Córdoba\" OR \"Tribunal Superior de Justicia de Córdoba\"", "fija": true, "tope": 8},
     {"medio": "Google News", "seccion": "leyes", "dias": 4, "buscar": "\"Corte Suprema\" fallo Argentina OR CSJN", "fija": true, "tope": 8},
+    {"medio": "Google News", "seccion": "finanzas", "dias": 2, "buscar": "INDEC", "fija": true, "tope": 6},
+    {"medio": "Google News", "seccion": "finanzas", "dias": 2, "buscar": "BCRA OR \"Banco Central\" Argentina", "fija": true, "tope": 6},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"River Plate\"", "fija": true, "tope": 10},
     {"medio": "La Página Millonaria", "seccion": "deportes", "url": "https://lapaginamillonaria.com/rss/feed", "fija": true, "tope": 6},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"selección argentina\" OR Libertadores OR \"Fórmula 1\""},

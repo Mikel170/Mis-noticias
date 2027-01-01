@@ -389,7 +389,7 @@ function dibujar() {
     if (!l.length) v.append(el("p", "Todavía no hay temas repetidos para mostrar. La semana se va completando con los días."));
     v.append(...l.map((n, i) => { const art = nota(n, i === 0); art.querySelector("summary").append(el("div", n.medios.length + " medios: " + n.medios.join(", "), "mu")); return art; }));
   } else if (id === "acciones") {
-    v.append(tablaAcciones());
+    v.append(mias(), tablaAcciones());
   } else if (id === "inflacion") {
     v.append(el("h2", "Inflación (INDEC)"), inflacion);
   } else if (actual) {
@@ -425,7 +425,7 @@ function dibujar() {
   }
   fotos(!q && id === "portada");
   ajustarFotos();
-  if (conversor.contains(foco)) foco.focus();
+  if (conversor.contains(foco) || buscador.contains(foco)) foco.focus();
 }
 
 /* ---------- fotos históricas (dominio público, Wikimedia Commons) ---------- */
@@ -511,6 +511,55 @@ function tarjeta(x, moneda, clave) {
   if (real) c.append(real);
   if (abierta === clave && x.serie?.length > 1) c.append(grafico(x.serie, moneda));
   return c;
+}
+/* Mis acciones: la elección queda guardada solo en este navegador */
+const MERCADOS = {ar:["Argentina","$"], cedear:["CEDEAR","$"], us:["EE.UU.","US$"]};
+let misAcciones = leer("misacciones", []), precios = null, pidiendoPrecios = false, ultimoPedido = 0;
+function cargarPrecios() {
+  if (pidiendoPrecios || Date.now() - ultimoPedido < 300000) return;
+  pidiendoPrecios = true; ultimoPedido = Date.now();
+  traer("precios.json?" + Date.now()).then(p => { precios = p; }).catch(() => { precios = precios || false; })
+    .then(() => { pidiendoPrecios = false; if (location.hash === "#acciones") dibujar(); });
+}
+const etiqueta = k => { const [m, s] = k.split(":"); return s + " · " + MERCADOS[m][0]; };
+// Se arma una sola vez para no perder lo que se está escribiendo.
+const buscador = el("div"), entrada = el("input"), opciones = el("datalist"), avisoMis = el("div", null, "mu");
+entrada.setAttribute("list", "simbolos"); opciones.id = "simbolos"; entrada.placeholder = "Ej.: YPFD, AAPL, SPY"; entrada.setAttribute("aria-label", "Símbolo a agregar");
+function agregarAccion() {
+  const texto = entrada.value.trim().toUpperCase(); if (!texto || !precios) return;
+  const claves = Object.keys(MERCADOS).flatMap(m => Object.keys(precios[m] || {}).map(s => m + ":" + s));
+  const k = claves.find(c => etiqueta(c).toUpperCase() === texto) || claves.find(c => c.split(":")[1] === texto);
+  if (!k) { avisoMis.textContent = "No encontré ese símbolo."; return; }
+  if (!misAcciones.includes(k)) { misAcciones = [...misAcciones, k]; guardar("misacciones", misAcciones); }
+  entrada.value = ""; avisoMis.textContent = ""; dibujar();
+}
+const botonAgregar = el("button", "Agregar"); botonAgregar.type = "button"; botonAgregar.onclick = agregarAccion;
+entrada.addEventListener("keydown", e => { if (e.key === "Enter") agregarAccion(); });
+const filaMis = el("div", null, "fila"); filaMis.append(entrada, botonAgregar);
+buscador.append(filaMis, opciones, avisoMis);
+let opcionesDe = null;
+function mias() {
+  const caja = el("div"); caja.append(el("h2", "⭐ Mis acciones"));
+  cargarPrecios();
+  if (!precios) { caja.append(el("p", precios === false ? "La lista de precios todavía no está disponible. Probá en un rato." : "Cargando la lista…", "mu")); return caja; }
+  if (opcionesDe !== precios) {
+    opcionesDe = precios;
+    opciones.replaceChildren(...Object.keys(MERCADOS).flatMap(m => Object.keys(precios[m] || {}).sort().map(s => new Option(etiqueta(m + ":" + s)))));
+  }
+  caja.append(buscador);
+  if (!misAcciones.length) caja.append(el("p", "Escribí un símbolo y tocá Agregar. Quedan guardadas en este navegador.", "mu"));
+  for (const k of misAcciones) {
+    const [m, s] = k.split(":"), dato = precios[m]?.[s], b = datos.acciones;
+    // Si es una de las acciones con historial, se muestra completa.
+    const conHistorial = m === "ar" ? b?.lista?.find(x => x.simbolo === s) : m === "us" ? (b?.exterior || []).flatMap(g => g.lista).find(x => x.simbolo === s) : null;
+    const x = conHistorial || {simbolo:s, nombre:MERCADOS[m][0], precio:dato?.[0], var:dato?.[1]};
+    const c = x.precio != null ? tarjeta(x, MERCADOS[m][1], "mia" + k) : el("div", etiqueta(k) + ": sin precio por ahora", "c accion");
+    const quitar = el("button", "✕ Quitar", "compartir"); quitar.type = "button";
+    quitar.onclick = () => { misAcciones = misAcciones.filter(y => y !== k); guardar("misacciones", misAcciones); dibujar(); };
+    c.append(quitar); caja.append(c);
+  }
+  caja.append(el("p", "Precios de Data912 (gratuito, no oficial y con demora), consultados el " + cuando(precios.consultado) + ". Solo las de la lista de abajo tienen historial y gráfico.", "mu"));
+  return caja;
 }
 function tablaAcciones() {
   const caja = el("div"), b = datos.acciones;

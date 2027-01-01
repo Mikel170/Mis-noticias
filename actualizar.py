@@ -103,6 +103,8 @@ def sobra(n):
         return (n.get("medio") not in MEDIOS_FINANZAS or bool(RUTA_NO_FINANZAS.search(n["link"]))
                 or (bool(AFUERA.search(t)) and "argentin" not in t.lower())
                 or not TEMA_FINANZAS.search(t + " " + n.get("resumen", "")))
+    if s == "leyes" and re.search(r"corte suprema de (california|estados unidos|ee\.? ?uu|chile|m[eé]xico|israel|brasil|justicia de (per[uú]|la naci[oó]n de m[eé]xico))|\bsoles\b|broadway", t, re.I):
+        return True
     if s == "leyes":
         # Google News a veces manda el nombre de la sección ("Civil", "Laboral") como título.
         return bool(PUBLICIDAD.search(t)) or ("news.google.com" in n["link"] and t.lower() in SECCIONES_SUELTAS)
@@ -427,6 +429,26 @@ def acciones(cfg, ahora):
             "historial_afuera": bool(os.environ.get("ALPHAVANTAGE_API_KEY", "").strip())}, fallas + otras
 
 
+PANELES = {"ar": ("arg_stocks",), "cedear": ("arg_cedears",), "us": ("usa_stocks", "usa_adrs")}
+
+
+def precios_todos(ahora):
+    """Precio y variación del día de todo lo que lista Data912, para que cada uno arme "Mis acciones"."""
+    previo = publicado("precios.json") or {}
+    salida, fallas = {"consultado": ahora.isoformat()}, []
+    for mercado_, paneles in PANELES.items():
+        precios = {}
+        for panel in paneles:
+            try:
+                for x in json.loads(bajar(f"https://data912.com/live/{panel}")):
+                    if x.get("symbol") and x.get("c"):
+                        precios[x["symbol"]] = [x["c"], x.get("pct_change")]
+            except Exception as e:
+                fallas.append(f"Lista de precios ({panel}): {type(e).__name__}")
+        salida[mercado_] = precios or previo.get(mercado_, {})
+    return salida, fallas
+
+
 def granos(ahora):
     """Pizarra de Rosario (Cámara Arbitral de Cereales), publicada por granos.ar."""
     api = "https://granosar.lfcaucino.workers.dev/api/v1"
@@ -671,11 +693,14 @@ def main():
     analisis, f3 = analizar(secciones, ahora)
     paso("acciones")
     bolsa, f4 = acciones(cfg, ahora)
+    todos, f7 = precios_todos(ahora)
+    (RAIZ / "sitio" / "precios.json").write_text(json.dumps(todos, separators=(",", ":")), "utf-8")
+    print("Precios listados:", {k: len(v) for k, v in todos.items() if k != "consultado"})
     paso("granos")
     cereales, f5 = granos(ahora)
     paso("hacienda")
     novillo, f6 = hacienda(ahora, next((m["valor"] for m in datos if m["nombre"] == "Dólar Oficial"), None))
-    f2 = f2 + f4 + f5 + f6
+    f2 = f2 + f4 + f5 + f6 + f7
     fallas += f2 + [f for f in (f3, error_trad) if f]
     salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas, "traduccion": traducido, "acciones": bolsa, "granos": cereales, "hacienda": novillo,
               "secciones": [{**s, "noticias": secciones[s["id"]]} for s in cfg["secciones"]]}
