@@ -151,7 +151,9 @@ function nota(n, grande) {
   const boton = enlace("Leer nota completa →", n.link); boton.className = "boton";
   const envio = el("button", "↗ Compartir", "compartir"); envio.type = "button"; envio.onclick = () => compartir(n);
   const pie = el("div", null, "acciones-nota"); pie.append(boton, envio);
-  d.append(t, el("p", texto), pie);
+  d.append(t, el("p", texto));
+  if (n.original) d.append(el("p", "Traducido del inglés con IA. Título original: " + n.original, "mu"));
+  d.append(pie);
   const marcada = favoritas.some(f => f.link === n.link);
   const e = el("button", marcada ? "★" : "☆", "estrella");
   e.type = "button"; e.title = marcada ? "Quitar de guardadas" : "Guardar para leer después";
