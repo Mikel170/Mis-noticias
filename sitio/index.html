@@ -43,6 +43,8 @@ article.top{border-left-width:8px;padding:18px 44px 18px 16px}article.top .tit{f
 .t{margin-bottom:8px}.t p{margin:6px 0}.t a{color:var(--c);margin-right:10px}
 .dia>summary{font-weight:700;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:11px 12px;margin:8px 0}
 .dia>summary::before{content:"▸ ";color:var(--c)}.dia[open]>summary::before{content:"▾ "}
+.oficial{display:inline-block;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--c);font-weight:600;font-size:.9rem;text-decoration:none}
+.oficiales{margin-bottom:14px}
 .vermas{width:100%;margin-bottom:8px;font-weight:600;color:var(--c)}
 .mas{display:inline-block;color:var(--c);font-weight:600;text-decoration:none;margin-top:2px}
 header,#barra,#ajustes,main{position:relative;z-index:1}
@@ -401,6 +403,15 @@ function dibujar() {
     if (id === "agro") v.append(granos(), hacienda(), el("h2", "Noticias del agro"));
     if (id === "deportes") { v.append(futbol); cargarFutbol(); }
     if (id === "leyes") {
+      const oficiales = el("details"); oficiales.open = true; oficiales.className = "dia oficiales"; oficiales.append(el("summary", "Fuentes oficiales"));
+      for (const [grupo, lista] of [
+        ["Córdoba", [["Poder Judicial y TSJ","https://www.justiciacordoba.gob.ar/"], ["Boletín Oficial de Córdoba","https://boletinoficial.cba.gov.ar/"]]],
+        ["Nación", [["Corte Suprema (CSJN)","https://www.csjn.gov.ar/"], ["Fallos de la Corte","https://sjconsulta.csjn.gov.ar/"], ["Boletín Oficial","https://www.boletinoficial.gob.ar/"], ["InfoLEG","https://www.infoleg.gob.ar/"], ["SAIJ","https://www.saij.gob.ar/"]]]]) {
+        const fila = el("div", null, "fila");
+        for (const [nombre, url] of lista) { const a = el("a", nombre + " ↗", "oficial"); a.href = url; a.target = "_blank"; a.rel = "noopener"; fila.append(a); }
+        oficiales.append(el("p", grupo, "mu"), fila);
+      }
+      v.append(oficiales);
       const botones = el("div", null, "fila");
       for (const [k, t] of [["","Todas"], ["cordoba","Córdoba"], ["nacion","Nación y resto"]]) {
         const b = el("button", t, ambito === k ? "on" : ""); b.type = "button"; b.onclick = () => { ambito = k; dibujar(); }; botones.append(b);
