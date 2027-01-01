@@ -1,6 +1,6 @@
 {
   "secciones": [
-    {"id": "finanzas", "nombre": "Finanzas Argentina", "max": 25},
+    {"id": "finanzas", "nombre": "Finanzas Argentina", "max": 25, "max_por_medio": 8},
     {"id": "mundo_finanzas", "nombre": "Finanzas del mundo", "max": 15},
     {"id": "agro", "nombre": "Agro", "max": 20},
     {"id": "leyes", "nombre": "Leyes", "max": 30, "horas": 96},
@@ -13,13 +13,15 @@
   "fuentes": [
     {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/", "fija": true, "solo": ["/leyes-y-comentarios/", "/justicia/"]},
     {"medio": "Ámbito", "seccion": "finanzas", "url": "https://www.ambito.com/rss/pages/finanzas.xml"},
+    {"medio": "Ámbito", "seccion": "finanzas", "url": "https://www.ambito.com/rss/pages/economia.xml"},
+    {"medio": "Infobae", "seccion": "finanzas", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/economia/"},
+    {"medio": "Google News", "seccion": "finanzas", "buscar": "site:iprofesional.com economía OR finanzas OR dólar", "tope": 4},
     {"medio": "Ámbito", "seccion": "auto", "url": "https://www.ambito.com/rss/pages/home.xml"},
     {"medio": "Cronista", "seccion": "auto", "url": "https://www.cronista.com/files/rss/news.xml"},
     {"medio": "Infobae", "seccion": "auto", "url": "https://www.infobae.com/arc/outboundfeeds/rss/"},
     {"medio": "Infobae", "seccion": "politica", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/politica/"},
     {"medio": "La Nación", "seccion": "auto", "url": "https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml"},
     {"medio": "Google News", "seccion": "finanzas", "buscar": "dólar OR merval OR bonos OR BCRA Argentina"},
-    {"medio": "Google News", "seccion": "finanzas", "dias": 2, "buscar": "site:forbesargentina.com economía OR finanzas OR negocios", "fija": true, "tope": 4},
     {"medio": "Google News", "seccion": "finanzas", "dias": 2, "buscar": "site:eleconomista.com.ar dólar OR economía OR mercados", "fija": true, "tope": 4},
     {"medio": "CNBC", "seccion": "mundo_finanzas", "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html", "fija": true, "tope": 5},
     {"medio": "Google News", "seccion": "mundo_finanzas", "dias": 2, "buscar": "site:bloomberglinea.com mercados OR economía", "fija": true, "tope": 5},
