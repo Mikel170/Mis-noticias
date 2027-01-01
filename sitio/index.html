@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Noticias Auzmendi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,6 +63,27 @@ header div,main,#barra{max-width:740px}#ajustes{max-width:708px}
 .vivo { border-color:#d1334b; border-width:2px; }
 .tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
 .tablero a{color:inherit;text-decoration:none;display:block;border-top:4px solid var(--c)}.tablero b{font-size:1.3rem;margin:2px 0}.tablero .ancho{grid-column:1/-1}
+article{border-radius:14px;padding-top:12px;padding-bottom:12px;margin-bottom:10px;box-shadow:0 1px 3px #0000000f;transition:box-shadow .15s,transform .15s}
+article:hover{box-shadow:0 5px 16px #0000001f;transform:translateY(-1px)}
+article.leida .tit{color:var(--mu);font-weight:400}
+.nuevo{display:inline-block;background:var(--c);color:#fff;border-radius:99px;font:700 .66rem/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:4px 7px;margin-right:7px;vertical-align:2px}
+.acciones-nota{display:flex;flex-wrap:wrap;gap:8px}.compartir{border-radius:99px;padding:6px 14px;font-weight:600;font-size:.88rem}
+.destacada article.top{border:0;border-top:6px solid var(--c);background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--c) 12%,var(--card)))}
+.destacada article.top .tit{font-size:1.6rem}
+h2{font-size:1.35rem;margin-top:28px}
+.tablero{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+@media (max-width:700px){
+.tablero{grid-template-columns:1fr 1fr}.tablero .c{padding:7px 10px}.tablero b{font-size:1.15rem}.tablero small{display:block;line-height:1.3}
+.tablero a:nth-child(odd):nth-last-child(2){grid-column:1/-1}
+.destacada article.top .tit,article.top .tit{font-size:1.2rem}
+}
+@media (max-width:700px){
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:5;justify-content:flex-start;border-bottom:0;border-top:1px solid var(--bd);padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -3px 12px #0000001a}
+body{padding-bottom:76px}
+header{padding:14px 16px}header h1{font-size:2rem}
+#barra{gap:6px}#buscar{flex:1 1 45%}#medio{flex:1 1 45%;min-width:0}
+#barra button{flex:1;font-size:.82rem;padding:6px 4px}
+}
 </style>
 </head>
 <body>
@@ -99,18 +120,38 @@ let datos, monedas = [], cotizacion = null, anteriores = [];
 const dias = {}, cuantas = {};
 let favoritas = leer("favoritas", []), ocultos = leer("ocultos", []);
 const visible = id => !ocultos.includes(id);
+const ICONOS = {portada:"🏠", finanzas:"💰", mundo_finanzas:"🌐", agro:"🌾", leyes:"⚖️", politica:"🏛️", mundo:"🌍", psicologia:"🧠", nutricion:"🥗", deportes:"⚽", guardadas:"★"};
+const conIcono = s => (ICONOS[s.id] ? ICONOS[s.id] + " " : "") + s.nombre;
+let leidas = leer("leidas", []);
+// "Nuevo" es lo publicado después de tu visita anterior; recargar antes de 30 minutos no lo borra.
+const visita = leer("visita", {antes:0, ultima:0});
+if (Date.now() - visita.ultima > 18e5) visita.antes = visita.ultima;
+visita.ultima = Date.now(); guardar("visita", visita);
+const esNueva = n => visita.antes > 0 && new Date(n.fecha) > visita.antes && !leidas.includes(n.link);
+function compartir(n) {
+  if (navigator.share) navigator.share({title:n.titulo, url:n.link}).catch(() => {});
+  else open("https://wa.me/?text=" + encodeURIComponent(n.titulo + " " + n.link), "_blank", "noopener");
+}
 
 /* ---------- noticias ---------- */
 function nota(n, grande) {
-  const art = el("article", null, grande ? "top" : "");
+  const art = el("article", null, (grande ? "top" : "") + (leidas.includes(n.link) ? " leida" : ""));
   const d = document.createElement("details");
   d.open = abiertas.has(n.link);
-  d.addEventListener("toggle", () => d.open ? abiertas.add(n.link) : abiertas.delete(n.link));
+  d.addEventListener("toggle", () => {
+    if (!d.open) return abiertas.delete(n.link);
+    abiertas.add(n.link);
+    if (!leidas.includes(n.link)) { leidas = [n.link, ...leidas].slice(0, 800); guardar("leidas", leidas); }
+    art.classList.add("leida"); art.querySelector(".nuevo")?.remove();
+  });
   const t = el("summary");
+  if (esNueva(n)) t.append(el("span", "Nuevo", "nuevo"));
   t.append(el("span", n.titulo, "tit"), el("div", n.medio + " · " + cuando(n.fecha), "mu"));
   const texto = n.resumen ? n.resumen + (n.resumen.length >= 280 ? "…" : "") : "Esta fuente no envía resumen.";
   const boton = enlace("Leer nota completa →", n.link); boton.className = "boton";
-  d.append(t, el("p", texto), boton);
+  const envio = el("button", "↗ Compartir", "compartir"); envio.type = "button"; envio.onclick = () => compartir(n);
+  const pie = el("div", null, "acciones-nota"); pie.append(boton, envio);
+  d.append(t, el("p", texto), pie);
   const marcada = favoritas.some(f => f.link === n.link);
   const e = el("button", marcada ? "★" : "☆", "estrella");
   e.type = "button"; e.title = marcada ? "Quitar de guardadas" : "Guardar para leer después";
@@ -147,7 +188,8 @@ function porDias(sec) {
   return [...grupos].map(([k, lista], i) => {
     const id = sec.id + k, d = el("details", null, "dia");
     d.open = dias[id] ?? i === 0;
-    d.append(el("summary", nombreDia(k) + " · " + lista.length + (lista.length === 1 ? " noticia" : " noticias")));
+    const nuevas = lista.filter(esNueva).length;
+    d.append(el("summary", nombreDia(k) + " · " + lista.length + (lista.length === 1 ? " noticia" : " noticias") + (nuevas ? " · " + nuevas + (nuevas === 1 ? " nueva" : " nuevas") : "")));
     d.addEventListener("toggle", () => dias[id] = d.open);
     const hasta = cuantas[id] || 10;
     d.append(...lista.slice(0, hasta).map((n, j) => nota(n, i === 0 && j === 0)));
@@ -320,8 +362,10 @@ function dibujar() {
   const actual = secciones.find(s => s.id === h);
   const id = actual ? actual.id : h === "guardadas" || h === "semana" || h === "inflacion" || h === "acciones" ? h : "portada";
   document.documentElement.style.setProperty("--c", COLORES[id] || COLORES.portada);
-  $("nav").replaceChildren(...[{id:"portada", nombre:"Portada"}, {id:"semana", nombre:"📅 La semana"}, ...secciones, {id:"acciones", nombre:"📊 Acciones"}, {id:"inflacion", nombre:"📈 Inflación"}, {id:"guardadas", nombre:"★ Guardadas (" + favoritas.length + ")"}].map(s => {
-    const l = el("a", s.nombre, s.id === id ? "on" : ""); l.href = "#" + s.id; l.style.setProperty("--c", COLORES[s.id] || COLORES.portada); return l; }));
+  $("nav").replaceChildren(...[{id:"portada", nombre:"Portada"}, {id:"semana", nombre:"📅 La semana"}, ...secciones, {id:"acciones", nombre:"📊 Acciones"}, {id:"inflacion", nombre:"📈 Inflación"}, {id:"guardadas", nombre:"Guardadas (" + favoritas.length + ")"}].map(s => {
+    const l = el("a", conIcono(s), s.id === id ? "on" : ""); l.href = "#" + s.id; l.style.setProperty("--c", COLORES[s.id] || COLORES.portada); return l; }));
+  const activa = $("nav").querySelector(".on");
+  if (activa) $("nav").scrollLeft = activa.offsetLeft - ($("nav").clientWidth - activa.offsetWidth) / 2;
   const v = $("vista"), foco = document.activeElement; v.replaceChildren();
   const q = plano($("buscar").value.trim());
   if (q) {
@@ -343,13 +387,19 @@ function dibujar() {
   } else if (id === "inflacion") {
     v.append(el("h2", "Inflación (INDEC)"), inflacion);
   } else if (actual) {
-    v.append(el("h2", actual.nombre));
+    v.append(el("h2", conIcono(actual)));
     if (id === "finanzas") v.append(mercado());
     if (id === "agro") v.append(granos(), hacienda(), el("h2", "Noticias del agro"));
     if (id === "deportes") { v.append(futbol); cargarFutbol(); }
     v.append(...porDias(actual));
   } else {
     if (visible("tablero")) v.append(tablero());
+    const principal = !$("medio").value && (datos.semana || [])[0];
+    if (principal) {
+      const caja = el("div", null, "destacada"), art = nota(principal, true);
+      art.querySelector("summary").append(el("div", "Lo publicaron " + principal.medios.length + " medios: " + principal.medios.join(", "), "mu"));
+      caja.append(el("h2", "🔥 Lo más repetido de la semana"), art); v.append(caja);
+    }
     if (visible("cotizaciones")) {
       const d = el("details", null, "dia"); d.open = verCotizaciones;
       d.append(el("summary", "Todas las cotizaciones"), mercado());
@@ -363,7 +413,7 @@ function dibujar() {
       if (!visible(s.id) || !lista.length) continue;
       const bloque = el("div"); bloque.style.setProperty("--c", COLORES[s.id] || COLORES.portada);
       const mas = el("a", "Ver todo en " + s.nombre + " →", "mas"); mas.href = "#" + s.id;
-      bloque.append(el("h2", s.nombre), ...lista.slice(0, s.id === "finanzas" ? 4 : 2).map((n, i) => nota(n, i === 0 && s.id === "finanzas")), mas);
+      bloque.append(el("h2", conIcono(s)), ...lista.slice(0, s.id === "finanzas" ? 4 : 2).map((n, i) => nota(n, i === 0 && s.id === "finanzas")), mas);
       v.append(bloque);
     }
   }
