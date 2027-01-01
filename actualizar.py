@@ -449,15 +449,16 @@ def hacienda(ahora, oficial):
                    "usd": round(precio / oficial, 2) if oficial else None,
                    "var": round((precio / filas[-2][1] - 1) * 100, 2),
                    "serie": [{"fecha": f, "v": v} for f, v in filas[-250:]]}
-        # Las categorías se piden solo cuando hay una rueda nueva (o es la de hoy, que todavía puede cambiar).
+        # Las categorías se recalculan con cada rueda nueva y al cambiar el día, porque "Mes" y "Año" dependen de la fecha.
         guardado = (publicado("data.json") or {}).get("hacienda") or {}
         por_categoria, fallas = guardado.get("categorias") or [], []
-        if not por_categoria or por_categoria[0]["dia"] != dia or dia == ahora.date().isoformat():
+        hoy, calculado = ahora.date().isoformat(), guardado.get("calculado")
+        if not por_categoria or por_categoria[0]["dia"] != dia or dia == hoy or calculado != hoy:
             try:
-                por_categoria = categorias(filas, ahora, oficial)
+                por_categoria, calculado = categorias(filas, ahora, oficial), hoy
             except Exception as e:
                 fallas = [f"Categorías de hacienda: {type(e).__name__}"]
-        return {"lista": [novillo], "categorias": por_categoria}, fallas
+        return {"lista": [novillo], "categorias": por_categoria, "calculado": calculado}, fallas
     except Exception as e:
         return (publicado("data.json") or {}).get("hacienda") or {"lista": []}, [f"Precio de hacienda: {type(e).__name__}"]
 
