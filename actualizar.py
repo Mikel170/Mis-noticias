@@ -373,6 +373,38 @@ def granos(ahora):
         return (publicado("data.json") or {}).get("granos") or {"lista": []}, [f"Precios de granos: {type(e).__name__}"]
 
 
+def leer_inmag(texto):
+    """De la página de totales por día del MAG: [(fecha, índice novillo)]. Los días sin índice se saltean."""
+    plano = re.sub(r"<[^>]+>", " ", texto)
+    plano = plano[:plano.rfind("Totales")] if "Totales" in plano else plano
+    dias = list(re.finditer(r"(?<!\d)(\d{2})/(\d{2})/(\d{4})(?!\d)", plano))
+    filas = {}
+    for i, m in enumerate(dias):
+        tramo = plano[m.end():dias[i + 1].start() if i + 1 < len(dias) else len(plano)]
+        indice = re.search(r"(?<![\d.,])\d{1,3}(?:\.\d{3})*,\d{3}(?!\d)", tramo)  # tres decimales: es el índice
+        if indice:
+            filas[f"{m[3]}-{m[2]}-{m[1]}"] = float(indice[0].replace(".", "").replace(",", "."))
+    return sorted(filas.items())
+
+
+def hacienda(ahora, oficial):
+    """Índice novillo (INMAG) del Mercado Agroganadero de Cañuelas, en pesos por kilo vivo."""
+    d = lambda f: urllib.parse.quote(f.strftime("%d/%m/%Y"), safe="")
+    url = ("https://www.mercadoagroganadero.com.ar/dll/hacienda2.dll/haciinfo000011"
+           f"?txtFECHAINI={d(ahora - timedelta(days=430))}&txtFECHAFIN={d(ahora)}&CP=&LISTADO=SI")
+    try:
+        filas = leer_inmag(bajar(url, espera=60).decode("latin-1"))
+        if len(filas) < 30:
+            raise ValueError("sin precios")
+        dia, precio = filas[-1]
+        return {"lista": [{**referencias(filas, ahora, paso=1), "simbolo": "Novillo", "precio": precio, "dia": dia,
+                           "usd": round(precio / oficial, 2) if oficial else None,
+                           "var": round((precio / filas[-2][1] - 1) * 100, 2),
+                           "serie": [{"fecha": f, "v": v} for f, v in filas[-250:]]}]}, []
+    except Exception as e:
+        return (publicado("data.json") or {}).get("hacienda") or {"lista": []}, [f"Precio de hacienda: {type(e).__name__}"]
+
+
 def turno(ahora):
     """Último horario de análisis que ya pasó."""
     opciones = [(ahora - timedelta(days=d)).replace(hour=h, minute=0, second=0, microsecond=0)
@@ -433,9 +465,10 @@ def main():
     analisis, f3 = analizar(secciones, ahora)
     bolsa, f4 = acciones(cfg, ahora)
     cereales, f5 = granos(ahora)
-    f2 = f2 + f4 + f5
+    novillo, f6 = hacienda(ahora, next((m["valor"] for m in datos if m["nombre"] == "Dólar Oficial"), None))
+    f2 = f2 + f4 + f5 + f6
     fallas += f2 + ([f3] if f3 else [])
-    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas, "acciones": bolsa, "granos": cereales,
+    salida = {"actualizado": ahora.isoformat(), "mercado": datos, "analisis": analisis, "fallas": fallas, "semana": destacadas, "acciones": bolsa, "granos": cereales, "hacienda": novillo,
               "secciones": [{**s, "noticias": secciones[s["id"]]} for s in cfg["secciones"]]}
     (RAIZ / "sitio" / "data.json").write_text(json.dumps(salida, ensure_ascii=False), "utf-8")
     print(sum(map(len, secciones.values())), "noticias. Fallas:", fallas or "ninguna")
