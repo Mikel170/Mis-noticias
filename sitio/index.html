@@ -389,7 +389,7 @@ function dibujar() {
     if (!l.length) v.append(el("p", "Todavía no hay temas repetidos para mostrar. La semana se va completando con los días."));
     v.append(...l.map((n, i) => { const art = nota(n, i === 0); art.querySelector("summary").append(el("div", n.medios.length + " medios: " + n.medios.join(", "), "mu")); return art; }));
   } else if (id === "acciones") {
-    v.append(mias(), tablaAcciones());
+    v.append(tablaAcciones());
   } else if (id === "inflacion") {
     v.append(el("h2", "Inflación (INDEC)"), inflacion);
   } else if (actual) {
@@ -514,7 +514,7 @@ function tarjeta(x, moneda, clave) {
 }
 /* Mis acciones: la elección queda guardada solo en este navegador */
 const MERCADOS = {ar:["Argentina","$"], cedear:["CEDEAR","$"], us:["EE.UU.","US$"]};
-let misAcciones = leer("misacciones", []), precios = null, pidiendoPrecios = false, ultimoPedido = 0;
+let cartera = leer("cartera", null), precios = null, pidiendoPrecios = false, ultimoPedido = 0;
 function cargarPrecios() {
   if (pidiendoPrecios || Date.now() - ultimoPedido < 300000) return;
   pidiendoPrecios = true; ultimoPedido = Date.now();
@@ -525,61 +525,63 @@ const etiqueta = k => { const [m, s] = k.split(":"); return s + " · " + MERCADO
 // Se arma una sola vez para no perder lo que se está escribiendo.
 const buscador = el("div"), entrada = el("input"), opciones = el("datalist"), avisoMis = el("div", null, "mu");
 entrada.setAttribute("list", "simbolos"); opciones.id = "simbolos"; entrada.placeholder = "Ej.: YPFD, AAPL, SPY"; entrada.setAttribute("aria-label", "Símbolo a agregar");
+const originales = () => [...(datos.acciones?.lista || []).map(x => "ar:" + x.simbolo),
+  ...(datos.acciones?.exterior || []).flatMap(g => g.lista).map(x => "us:" + x.simbolo)];
+const miLista = () => cartera || [...new Set([...originales(), ...leer("misacciones", [])])];
+const ponerLista = l => { cartera = l; guardar("cartera", l); dibujar(); };
 function agregarAccion() {
   const texto = entrada.value.trim().toUpperCase(); if (!texto || !precios) return;
   const claves = Object.keys(MERCADOS).flatMap(m => Object.keys(precios[m] || {}).map(s => m + ":" + s));
   const k = claves.find(c => etiqueta(c).toUpperCase() === texto) || claves.find(c => c.split(":")[1] === texto);
   if (!k) { avisoMis.textContent = "No encontré ese símbolo."; return; }
-  if (!misAcciones.includes(k)) { misAcciones = [...misAcciones, k]; guardar("misacciones", misAcciones); }
-  entrada.value = ""; avisoMis.textContent = ""; dibujar();
+  entrada.value = ""; avisoMis.textContent = miLista().includes(k) ? "Ya está en tu lista." : "Agregada.";
+  ponerLista([...new Set([...miLista(), k])]);
 }
 const botonAgregar = el("button", "Agregar"); botonAgregar.type = "button"; botonAgregar.onclick = agregarAccion;
 entrada.addEventListener("keydown", e => { if (e.key === "Enter") agregarAccion(); });
 const filaMis = el("div", null, "fila"); filaMis.append(entrada, botonAgregar);
 buscador.append(filaMis, opciones, avisoMis);
 let opcionesDe = null;
-function mias() {
-  const caja = el("div"); caja.append(el("h2", "⭐ Mis acciones"));
+function tablaAcciones() {
+  const caja = el("div"), b = datos.acciones;
   cargarPrecios();
-  if (!precios) { caja.append(el("p", precios === false ? "La lista de precios todavía no está disponible. Probá en un rato." : "Cargando la lista…", "mu")); return caja; }
-  if (opcionesDe !== precios) {
+  if (precios && opcionesDe !== precios) {
     opcionesDe = precios;
     opciones.replaceChildren(...Object.keys(MERCADOS).flatMap(m => Object.keys(precios[m] || {}).sort().map(s => new Option(etiqueta(m + ":" + s)))));
   }
-  caja.append(buscador);
-  if (!misAcciones.length) caja.append(el("p", "Escribí un símbolo y tocá Agregar. Quedan guardadas en este navegador.", "mu"));
-  for (const k of misAcciones) {
-    const [m, s] = k.split(":"), dato = precios[m]?.[s], b = datos.acciones;
-    // Si es una de las acciones con historial, se muestra completa.
-    const conHistorial = m === "ar" ? b?.lista?.find(x => x.simbolo === s) : m === "us" ? (b?.exterior || []).flatMap(g => g.lista).find(x => x.simbolo === s) : null;
-    const x = conHistorial || {simbolo:s, nombre:MERCADOS[m][0], precio:dato?.[0], var:dato?.[1]};
-    const c = x.precio != null ? tarjeta(x, MERCADOS[m][1], "mia" + k) : el("div", etiqueta(k) + ": sin precio por ahora", "c accion");
-    const quitar = el("button", "✕ Quitar", "compartir"); quitar.type = "button";
-    quitar.onclick = () => { misAcciones = misAcciones.filter(y => y !== k); guardar("misacciones", misAcciones); dibujar(); };
-    c.append(quitar); caja.append(c);
-  }
-  caja.append(el("p", "Precios de Data912 (gratuito, no oficial y con demora), consultados el " + cuando(precios.consultado) + ". Solo las de la lista de abajo tienen historial y gráfico.", "mu"));
-  return caja;
-}
-function tablaAcciones() {
-  const caja = el("div"), b = datos.acciones;
-  if (!b?.lista?.length && !b?.exterior?.length) { caja.append(el("h2", "Acciones"), el("p", "Todavía no hay precios. Aparecen en la próxima actualización.")); return caja; }
+  caja.append(el("h2", "⭐ Mi lista de acciones"), el("p", "Agregá o quitá las que quieras. Queda guardada en este navegador.", "mu"));
+  if (precios) caja.append(buscador);
+  else caja.append(el("p", precios === false ? "No se pudo cargar el buscador. Probá en un rato." : "Cargando el buscador…", "mu"));
   const botones = el("div", null, "fila");
   for (const [k, t] of [["var","Día"],["mes","Mes"],["anio","En el año"],["doce","12 meses"]]) {
     const boton = el("button", "Ordenar: " + t, orden === k ? "on" : ""); boton.type = "button"; boton.onclick = () => { orden = k; dibujar(); }; botones.append(boton);
   }
-  caja.append(botones, el("p", "Tocá una acción para ver su gráfico.", "mu"));
-  if (infl.length >= 12) caja.append(el("p", "«Contra inflación» compara la variación en pesos de 12 meses con la inflación del INDEC (" + num(inflAcum(12)) + "% en los 12 meses hasta " + hastaInfl() + "). Negativo: perdió poder de compra. Los períodos no coinciden exactamente, por eso es aproximado.", "mu"));
-  const grupos = [{grupo:"Acciones argentinas · precio y variación en pesos", lista:b.lista || [], moneda:"$"},
-    ...(b.exterior || []).map(g => ({grupo:g.grupo + " · precio y variación en dólares", lista:g.lista, moneda:"US$"}))];
-  for (const g of grupos) {
-    if (!g.lista.length) continue;
-    caja.append(el("h2", g.grupo));
-    for (const x of [...g.lista].sort((p, q) => (cambio(q, orden) ?? -1e9) - (cambio(p, orden) ?? -1e9)))
-      caja.append(tarjeta(x, g.moneda, g.moneda + x.simbolo));
+  const lista = miLista();
+  if (lista.length) caja.append(botones, el("p", "Tocá una acción para ver su gráfico, si tiene historial.", "mu"));
+  else caja.append(el("p", "Tu lista está vacía. Agregá un símbolo o volvé a la lista original.", "mu"));
+  if (lista.length && infl.length >= 12) caja.append(el("p", "«Contra inflación» compara la variación en pesos de 12 meses con la inflación del INDEC (" + num(inflAcum(12)) + "% en los 12 meses hasta " + hastaInfl() + "). Negativo: perdió poder de compra. Los períodos no coinciden exactamente, por eso es aproximado.", "mu"));
+  const conHistorial = {ar:b?.lista || [], us:(b?.exterior || []).flatMap(g => g.lista), cedear:[]};
+  for (const [m, titulo, moneda] of [["ar","Acciones argentinas · en pesos","$"], ["cedear","CEDEARs · en pesos","$"], ["us","EE.UU. y ADRs · en dólares","US$"]]) {
+    const grupo = lista.filter(k => k.startsWith(m + ":")).map(k => {
+      const s = k.slice(m.length + 1), d = precios && precios[m]?.[s];
+      return {k, x:conHistorial[m].find(x => x.simbolo === s) || {simbolo:s, nombre:MERCADOS[m][0], precio:d ? d[0] : null, var:d ? d[1] : null}};
+    }).sort((p, q) => (cambio(q.x, orden) ?? -1e9) - (cambio(p.x, orden) ?? -1e9));
+    if (!grupo.length) continue;
+    caja.append(el("h2", titulo));
+    for (const {k, x} of grupo) {
+      const c = x.precio != null ? tarjeta(x, moneda, "mia" + k) : el("div", x.simbolo + ": sin precio por ahora", "c accion");
+      const quitar = el("button", "✕ Quitar", "compartir"); quitar.type = "button";
+      quitar.setAttribute("aria-label", "Quitar " + x.simbolo);
+      quitar.onclick = () => ponerLista(miLista().filter(y => y !== k));
+      c.append(quitar); caja.append(c);
+    }
   }
-  if (b.exterior?.length && !b.historial_afuera) caja.append(el("p", "Las de afuera muestran solo precio y día: falta cargar la clave gratis de Alpha Vantage en GitHub.", "mu"));
-  caja.append(el("p", "Precios: Data912, gratuito y no oficial, con demora, consultado el " + cuando(b.consultado) + ". Historial de afuera: Alpha Vantage, semanal e incluye dividendos (las argentinas no). Para operar, confirmá el precio en tu bróker.", "mu"));
+  if (cartera) {
+    const volver = el("button", "↺ Volver a la lista original", "vermas"); volver.type = "button";
+    volver.onclick = () => { guardar("misacciones", []); ponerLista(null); };
+    caja.append(volver);
+  }
+  caja.append(el("p", "Precios: Data912, gratuito y no oficial, con demora" + (b?.consultado ? ", consultado el " + cuando(b.consultado) : "") + ". Historial de afuera: Alpha Vantage, semanal e incluye dividendos (las argentinas no). Para operar, confirmá el precio en tu bróker.", "mu"));
   return caja;
 }
 
