@@ -17,6 +17,20 @@ def bajar(url, datos=None, cabeceras=None, espera=20):
         return r.read()
 
 
+def bajar_con_reintentos(url, intentos=3):
+    """Google News rechaza pedidos de a ratos: se vuelve a probar con una pausa."""
+    for i in range(intentos):
+        try:
+            return bajar(url)
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404) or i == intentos - 1:
+                raise
+        except OSError:  # corte de red o demora
+            if i == intentos - 1:
+                raise
+        time.sleep(5 * (i + 1))
+
+
 def limpiar(t):
     return " ".join(re.sub(r"<[^>]+>", " ", html.unescape(t or "")).split())
 
@@ -60,7 +74,7 @@ def confiable(url, dominios):
 def leer_feed(f, confiables=()):
     url = f.get("url") or ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
         {"q": f["buscar"] + f" when:{f.get('dias', 1)}d", "hl": "es-419", "gl": "AR", "ceid": "AR:es-419"}))
-    raiz = ET.fromstring(bajar(url))
+    raiz = ET.fromstring((bajar_con_reintentos if "news.google.com" in url else bajar)(url))
     for it in raiz.iter():
         if it.tag.split("}")[-1] not in ("item", "entry"):
             continue
@@ -106,7 +120,8 @@ def noticias(cfg, ahora):
                 items = sorted(items, key=lambda n: datetime.fromisoformat(n["fecha"]), reverse=True)[:f["tope"]]
             todas += items
         except Exception as e:
-            fallas.append(f"{f['medio']} ({f['seccion']}): {type(e).__name__}")
+            codigo = f" {e.code}" if isinstance(e, urllib.error.HTTPError) else ""
+            fallas.append(f"{f['medio']} ({f['seccion']}): {type(e).__name__}{codigo}")
             caidas.add(f["seccion"])
     # Si un buscador falla, la sección conserva lo que ya estaba publicado en vez de quedar vacía.
     if caidas:
