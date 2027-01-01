@@ -92,9 +92,16 @@ SECCIONES_SUELTAS = {"civil", "comercial", "penal", "laboral", "de interés labo
 PUBLICIDAD = re.compile(r"\b2\s?[x×]\s?1\b|cursos de verano", re.I)
 
 
+# Google News les pone fecha de hoy a notas viejas de estos sitios: solo se aceptan por su canal propio.
+FECHA_NO_CONFIABLE = {"Diario Judicial", "BJSM", "Examine.com", "American Psychological Association (APA)", "APA PsycNET",
+                      "Association for Psychological Science – APS", "British Psychological Society"}
+
+
 def sobra(n):
     """Notas que no van en su sección."""
     s, t = n["seccion"], n["titulo"]
+    if "news.google.com" in n["link"] and n.get("medio") in FECHA_NO_CONFIABLE:
+        return True
     if t.startswith("#") or (s == "mundo" and RUIDO_MUNDO.search(t)):
         return True
     if s in ("psicologia", "nutricion") and (RELLENO.search(t) or NO_ES_NOTA.search(t) or t == "BPS" or n.get("medio") in SITIOS):
@@ -147,7 +154,7 @@ def leer_feed(f, confiables=()):
             if k == "source":
                 origen = h.get("url") or ""
         titulo, link = limpiar(c.get("title")), (c.get("link") or "").strip()
-        d = fecha(c.get("pubDate") or c.get("published") or c.get("updated"))
+        d = fecha(c.get("pubDate") or c.get("published") or c.get("updated") or c.get("date"))
         if not titulo or not link.startswith(("http://", "https://")) or d is None or es_ruido(titulo, link):
             continue
         if f.get("solo") and not any(parte in link for parte in f["solo"]):
