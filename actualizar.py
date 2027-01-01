@@ -59,7 +59,19 @@ def seccion_por_url(link):
 
 RUIDO = re.compile(r"(d[oó]lar|euro|peso)\b.{0,40}\b(en|a) (canad[aá]|colombia|m[eé]xico|per[uú]|chile|uruguay|paraguay|bolivia|guatemala|honduras|costa rica|nicaragua|rep[uú]blica dominicana|venezuela|ecuador|estados unidos|espa[nñ]a)\b|hor[oó]scopo|quiniela|loter[ií]a|resultados del sorteo", re.I)
 NOMBRES = {"Ambito": "Ámbito", "ambito.com": "Ámbito", "El Cronista": "Cronista", "LA NACION": "La Nación", "La Nacion": "La Nación"}
+# Notas repetitivas que en Agro no suman: clima del día y cotizaciones de moneda o pizarra ya visibles arriba.
+RUIDO_AGRO = re.compile(r"\bclima hoy\b|\b(d[oó]lar|euro)\b.{0,25}\b(hoy|cotiza)|precio del? \w+ en rosario hoy", re.I)
 RUTAS_AJENAS = re.compile(r"infobae\.com/(colombia|peru|mexico|espana)/")
+
+
+def nombre_medio(medio):
+    if medio.startswith("El Economista"):
+        return "El Economista"
+    return NOMBRES.get(medio, medio)
+
+
+def sobra_en_agro(n):
+    return n["seccion"] == "agro" and bool(RUIDO_AGRO.search(n["titulo"]))
 
 
 def es_ruido(titulo, link):
@@ -95,7 +107,7 @@ def leer_feed(f, confiables=()):
             if confiables and not confiable(origen, confiables):
                 continue
             medio = limpiar(c.get("source")) or medio
-            medio = NOMBRES.get(medio, medio)
+            medio = nombre_medio(medio)
             titulo = titulo.rsplit(" - ", 1)[0]
             resumen = ""
         sec = seccion_por_url(link) if f["seccion"] == "auto" else f["seccion"]
@@ -135,7 +147,8 @@ def noticias(cfg, ahora):
     # Los medios marcados como fijos entran primero, para que el tope de la sección no los deje afuera.
     for n in sorted(todas, key=lambda n: (bool(n.get("fija")), datetime.fromisoformat(n["fecha"])), reverse=True):
         k, s = clave(n["titulo"]), n["seccion"]
-        if k in vistas or s not in salida or not desde[s] <= datetime.fromisoformat(n["fecha"]) <= hasta:
+        n["medio"] = nombre_medio(n["medio"])
+        if sobra_en_agro(n) or k in vistas or s not in salida or not desde[s] <= datetime.fromisoformat(n["fecha"]) <= hasta:
             continue
         vistas.add(k)
         if len(salida[s]) < topes[s]:
@@ -530,7 +543,7 @@ def main():
         raise SystemExit("No se pudo leer ninguna fuente: se conserva la versión anterior. " + "; ".join(fallas))
     # Del historial viejo se quitan el ruido y los medios que ya no entran por Google News.
     nombres = {n["medio"] for s in secciones.values() for n in s}
-    previas = [{**n, "medio": NOMBRES.get(n["medio"], n["medio"])} for n in historial() if not es_ruido(n["titulo"], n["link"])
+    previas = [{**n, "medio": nombre_medio(n["medio"])} for n in historial() if not es_ruido(n["titulo"], n["link"]) and not sobra_en_agro(n)
                and ("news.google.com" not in n["link"] or n["medio"] in nombres)]
     lista, destacadas = semana(secciones, previas, ahora)
     (RAIZ / "sitio" / "historial.json").write_text(json.dumps(lista, ensure_ascii=False), "utf-8")
