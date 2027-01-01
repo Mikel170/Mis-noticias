@@ -41,8 +41,6 @@
     {"medio": "Google News", "seccion": "nutricion", "idioma": "en", "dias": 30, "buscar": "site:bjsm.bmj.com OR site:jissn.biomedcentral.com", "fija": true, "tope": 4},
     {"medio": "Science Daily", "seccion": "psicologia", "url": "https://www.sciencedaily.com/rss/mind_brain/psychology.xml", "fija": true, "tope": 4},
     {"medio": "Science Daily", "seccion": "nutricion", "url": "https://www.sciencedaily.com/rss/health_medicine/nutrition.xml", "fija": true, "tope": 4},
-    {"medio": "Google News", "seccion": "leyes", "dias": 4, "buscar": "site:csjn.gov.ar OR site:cij.gov.ar OR site:saij.gob.ar", "fija": true, "tope": 5},
-    {"medio": "Google News", "seccion": "leyes", "dias": 4, "buscar": "site:justiciacordoba.gob.ar", "fija": true, "tope": 5},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"River Plate\"", "fija": true, "tope": 10},
     {"medio": "La Página Millonaria", "seccion": "deportes", "url": "https://lapaginamillonaria.com/rss/feed", "fija": true, "tope": 6},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"selección argentina\" OR Libertadores OR \"Fórmula 1\""},
