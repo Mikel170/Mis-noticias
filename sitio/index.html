@@ -14,9 +14,9 @@
 :root[data-tema=oscuro]{--bg:#0f1115;--card:#191c22;--tx:#ececea;--mu:#9aa0a8;--bd:#2b2f37;--up:#5fce8a;--dn:#ff8a80;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
-header{background:linear-gradient(120deg,#0b1f4d,#0b6b57);color:#fff;padding:20px 16px}
-header div,main,#barra{max-width:860px;margin:auto}header h1{margin:0;font:700 2rem/1.1 Georgia,serif}header small{opacity:.85}
-h1 span{background:linear-gradient(90deg,#ff6b6b,#ffa94d,#ffe066,#69db7c,#4dd4ff,#a78bfa,#ff79c6);-webkit-background-clip:text;background-clip:text;color:transparent}
+header{background:linear-gradient(120deg,#fff,#e3ebf8);color:#0b1f4d;padding:22px 16px;border-bottom:3px solid #0b1f4d}
+:root[data-tema=oscuro] header{background:#131a2b;color:#a9c4ff;border-bottom-color:#a9c4ff}
+header div,main,#barra{max-width:860px;margin:auto}header h1{margin:0 0 4px;font:700 clamp(2.3rem,9vw,3.6rem)/1.05 Georgia,serif}
 nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;gap:8px;overflow-x:auto;justify-content:safe center}
 nav a{white-space:nowrap;border:2px solid var(--c);border-radius:99px;padding:5px 14px;color:var(--tx);text-decoration:none;font-size:.88rem;font-weight:600}
 nav a.on{background:var(--c);color:#fff}
@@ -25,7 +25,7 @@ button{cursor:pointer}
 #barra{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}#buscar{flex:1 1 120px;min-width:0}
 #ajustes{max-width:828px;margin:8px auto 0}#ajustes label{display:inline-block;margin:4px 14px 4px 0;font-size:.9rem}
 main{padding:4px 16px 24px}h2{font:700 1.25rem Georgia,serif;margin:22px 0 10px;border-left:6px solid var(--c);padding-left:10px}
-small,.mu{color:var(--mu);font-size:.82rem}header small{color:#fff}
+small,.mu{color:var(--mu);font-size:.82rem}header small{color:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
 .c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.c b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
 button.c{text-align:left}button.c.on{border:2px solid var(--c)}
@@ -60,10 +60,12 @@ header div,main,#barra{max-width:740px}#ajustes{max-width:708px}
 .vars{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:.85rem}.sube{color:#1a9d5a}.baja{color:#e0455a}
 .accion{margin:8px 0}button.on{border-color:var(--c);color:var(--c);font-weight:700}
 .vivo { border-color:#d1334b; border-width:2px; }
+.tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
+.tablero a{color:inherit;text-decoration:none;display:block;border-top:4px solid var(--c)}.tablero b{font-size:1.3rem;margin:2px 0}.tablero .ancho{grid-column:1/-1}
 </style>
 </head>
 <body>
-<header><div><h1><span>Noticias Auzmendi</span></h1><small id="act">Cargando…</small></div></header>
+<header><div><h1>Noticias Auzmendi</h1><small id="act">Cargando…</small></div></header>
 <nav id="nav"></nav>
 <div id="barra">
 <input id="buscar" type="search" placeholder="Buscar noticias…" aria-label="Buscar noticias">
@@ -254,6 +256,50 @@ async function cargarMonedas() {
   convertir(); dibujar();
 }
 
+/* ---------- tablero de la portada ---------- */
+let proximoRiver, riverConsultado = 0;
+async function cargarRiver() {
+  if (Date.now() - riverConsultado < 300000) return;
+  riverConsultado = Date.now();
+  try {
+    const lista = await juntar([
+      ...TORNEOS_RIVER.map(([l, n]) => lentos(ESPN + l + "/teams/" + RIVER + "/schedule?fixture=true", n)),
+      ...TORNEOS_RIVER.map(([l, n]) => eventos(ESPN + l + "/scoreboard", n).then(x => x.filter(p => p.river)))]);
+    const jugable = lista.filter(p => !/POSTPONED|CANCELED|SUSPENDED|ABANDONED/.test(p.nombre));
+    proximoRiver = jugable.find(p => p.estado === "in") || jugable.find(p => p.estado === "pre") || null;
+  } catch { proximoRiver = undefined; riverConsultado = 0; return; }
+  dibujar();
+}
+const fechaCorta = f => f.slice(0, 10).split("-").reverse().join("/");
+function casilla(titulo, valor, detalleTexto, destino, color) {
+  const a = el("a", null, "c"); a.href = "#" + destino; a.style.setProperty("--c", COLORES[color]);
+  a.append(el("small", titulo), el("b", valor), el("small", detalleTexto));
+  return a;
+}
+function tablero() {
+  const g = el("div", null, "tablero");
+  for (const [busca, titulo] of [[/d[oó]lar oficial/i, "Dólar oficial"], [/d[oó]lar blue/i, "Dólar blue"], [/riesgo/i, "Riesgo país"]]) {
+    const m = datos.mercado.find(x => busca.test(x.nombre)); if (!m) continue;
+    const cambia = m.var != null ? (m.var > 0 ? "+" : "") + num(m.var) + "% · " : "";
+    g.append(casilla(titulo, (titulo === "Riesgo país" ? "" : "$ ") + num(m.valor), cambia + (m.dia || m.fuente), "finanzas", "finanzas"));
+  }
+  const soja = datos.granos?.lista?.find(x => /soja/i.test(x.simbolo));
+  if (soja) g.append(casilla("Soja (pesos/t)", "$ " + num(soja.precio), "rueda del " + fechaCorta(soja.dia), "agro", "agro"));
+  const novillo = datos.hacienda?.lista?.[0];
+  if (novillo) g.append(casilla("Índice novillo (pesos/kg)", "$ " + num(novillo.precio), "rueda del " + fechaCorta(novillo.dia), "agro", "agro"));
+  const ult = infl.at(-1);
+  if (ult) g.append(casilla("Inflación mensual", num(ult.valor, 1) + "%", mes(ult.fecha), "inflacion", "inflacion"));
+  const p = proximoRiver;
+  const river = p ? casilla(p.estado === "in" ? "🔴 River en vivo" : "Próximo partido de River",
+      p.local + (p.estado === "in" ? " " + p.g1 + " - " + p.g2 + " " : " vs ") + p.visita,
+      (p.estado === "in" ? p.minuto : cuandoJuega(p.fecha) + " hs") + " · " + p.torneo, "deportes", "deportes")
+    : casilla("Próximo partido de River", p === null ? "Sin fecha cargada" : "Consultando…", "Fuente: ESPN", "deportes", "deportes");
+  river.classList.add("ancho"); g.append(river);
+  cargarRiver();
+  return g;
+}
+let verCotizaciones = false;
+
 /* ---------- análisis y vistas ---------- */
 function analisis() {
   const caja = el("div"); if (!datos.analisis) return caja;
@@ -301,7 +347,13 @@ function dibujar() {
     if (id === "deportes") { v.append(futbol); cargarFutbol(); }
     v.append(...porDias(actual));
   } else {
-    if (visible("cotizaciones")) v.append(mercado());
+    if (visible("tablero")) v.append(tablero());
+    if (visible("cotizaciones")) {
+      const d = el("details", null, "dia"); d.open = verCotizaciones;
+      d.append(el("summary", "Todas las cotizaciones"), mercado());
+      d.addEventListener("toggle", () => verCotizaciones = d.open);
+      v.append(d);
+    }
     if (visible("conversor")) v.append(el("h2", "Conversor de monedas"), conversor);
     if (visible("analisis") && !$("medio").value) v.append(analisis());
     for (const s of secciones) {
@@ -557,6 +609,7 @@ async function cargarInflacion() {
   if (inflacion.dataset.hasta === d.at(-1).fecha) return;
   if (["#acciones", "#agro"].includes(location.hash)) setTimeout(dibujar);
   inflacion.dataset.hasta = d.at(-1).fecha; inflacion.replaceChildren();
+  if (!location.hash || location.hash === "#portada") setTimeout(dibujar);
   const ult = d.at(-1), doce = d.slice(-12), anio = d.filter(x => x.fecha.startsWith(ult.fecha.slice(0, 4)));
   const grilla = el("div", null, "grid");
   for (const [n, v] of [[mes(ult.fecha), ult.valor], ["Últimos 12 meses", acumulado(doce)], ["Acumulado " + ult.fecha.slice(0, 4), acumulado(anio)]]) {
@@ -720,7 +773,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then
 
 /* ---------- controles ---------- */
 function ajustes() {
-  const bloques = [["cotizaciones","Cotizaciones"],["conversor","Conversor"],["analisis","Análisis"], ["fotos","Fotos a los costados"], ...datos.secciones.map(s => [s.id, s.nombre])];
+  const bloques = [["tablero","Tablero"],["cotizaciones","Cotizaciones"],["conversor","Conversor"],["analisis","Análisis"], ["fotos","Fotos a los costados"], ...datos.secciones.map(s => [s.id, s.nombre])];
   $("ajustes").replaceChildren(el("div", "Qué mostrar en la portada", "mu"), ...bloques.map(([id, nombre]) => {
     const l = el("label"), c = el("input"); c.type = "checkbox"; c.checked = visible(id);
     c.onchange = () => { ocultos = c.checked ? ocultos.filter(x => x !== id) : [...ocultos, id]; guardar("ocultos", ocultos); dibujar(); };
