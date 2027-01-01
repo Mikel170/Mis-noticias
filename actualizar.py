@@ -94,7 +94,9 @@ PUBLICIDAD = re.compile(r"\b2\s?[x×]\s?1\b|cursos de verano", re.I)
 
 # Google News les pone fecha de hoy a notas viejas de estos sitios: solo se aceptan por su canal propio.
 FECHA_NO_CONFIABLE = {"Diario Judicial", "BJSM", "Examine.com", "American Psychological Association (APA)", "APA PsycNET",
-                      "Association for Psychological Science – APS", "British Psychological Society"}
+                      "Association for Psychological Science – APS", "British Psychological Society",
+                      "Palabras del Derecho", "Abogados.com.ar", "Justicia Cordoba", "Corte Suprema de Justicia de la Nación",
+                      "Sistema Argentino de Información Jurídica (SAIJ)"}
 
 
 def sobra(n):

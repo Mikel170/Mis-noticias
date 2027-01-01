@@ -184,9 +184,12 @@ function todasDe(sec) {
   for (const n of [...anteriores.filter(n => n.seccion === sec.id), ...sec.noticias]) m.set(n.link, n);
   return [...m.values()].sort((x, y) => new Date(y.fecha) - new Date(x.fecha));
 }
+let ambito = "";
+const DE_CORDOBA = /c[oó]rdoba|cordobes|r[ií]o cuarto|villa mar[ií]a|villa carlos paz|san francisco|\bTSJ\b/i;
+const delAmbito = n => n.seccion !== "leyes" || !ambito || DE_CORDOBA.test(n.titulo + " " + (n.resumen || "")) === (ambito === "cordoba");
 function porDias(sec) {
   const grupos = new Map();
-  for (const n of delMedio(todasDe(sec))) {
+  for (const n of delMedio(todasDe(sec)).filter(delAmbito)) {
     const k = fechaLocal(n.fecha);
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(n);
@@ -397,6 +400,13 @@ function dibujar() {
     if (id === "finanzas") v.append(mercado());
     if (id === "agro") v.append(granos(), hacienda(), el("h2", "Noticias del agro"));
     if (id === "deportes") { v.append(futbol); cargarFutbol(); }
+    if (id === "leyes") {
+      const botones = el("div", null, "fila");
+      for (const [k, t] of [["","Todas"], ["cordoba","Córdoba"], ["nacion","Nación y resto"]]) {
+        const b = el("button", t, ambito === k ? "on" : ""); b.type = "button"; b.onclick = () => { ambito = k; dibujar(); }; botones.append(b);
+      }
+      v.append(botones, el("p", "La separación es automática, por las palabras del título y el resumen.", "mu"));
+    }
     v.append(...porDias(actual));
   } else {
     if (visible("tablero")) v.append(tablero());
