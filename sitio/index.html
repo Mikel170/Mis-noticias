@@ -128,6 +128,8 @@ const visita = leer("visita", {antes:0, ultima:0});
 if (Date.now() - visita.ultima > 18e5) visita.antes = visita.ultima;
 visita.ultima = Date.now(); guardar("visita", visita);
 const esNueva = n => visita.antes > 0 && new Date(n.fecha) > visita.antes && !leidas.includes(n.link);
+const MEDIOS_EN_INGLES = ["New York Times", "CNBC", "PsyPost", "Science Daily", "BJSM", "Examine.com"];
+const enIngles = n => !!n.original || MEDIOS_EN_INGLES.includes(n.medio);
 function compartir(n) {
   if (navigator.share) navigator.share({title:n.titulo, url:n.link}).catch(() => {});
   else open("https://wa.me/?text=" + encodeURIComponent(n.titulo + " " + n.link), "_blank", "noopener");
@@ -150,7 +152,9 @@ function nota(n, grande) {
   const texto = n.resumen ? n.resumen + (n.resumen.length >= 280 ? "…" : "") : "Esta fuente no envía resumen.";
   const boton = enlace("Leer nota completa →", n.link); boton.className = "boton";
   const envio = el("button", "↗ Compartir", "compartir"); envio.type = "button"; envio.onclick = () => compartir(n);
-  const pie = el("div", null, "acciones-nota"); pie.append(boton, envio);
+  const pie = el("div", null, "acciones-nota"); pie.append(boton);
+  if (enIngles(n)) { const tr = enlace("Leer en castellano", "https://translate.google.com/translate?sl=en&tl=es&u=" + encodeURIComponent(n.link)); tr.className = "boton"; pie.append(tr); }
+  pie.append(envio);
   d.append(t, el("p", texto));
   if (n.original) d.append(el("p", "Traducido del inglés con IA. Título original: " + n.original, "mu"));
   d.append(pie);

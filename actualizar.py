@@ -544,7 +544,7 @@ def gemini(pedido, llave):
 
 
 MEDIOS_EN_INGLES = {"New York Times", "CNBC", "PsyPost", "Science Daily", "BJSM", "Examine.com"}
-HORAS_ENTRE_TRADUCCIONES = 1.5   # para no agotar el cupo gratis que también usa el análisis
+HORAS_ENTRE_TRADUCCIONES = 2     # para no agotar el cupo gratis que también usa el análisis
 
 
 def en_ingles(n):
