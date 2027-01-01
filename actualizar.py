@@ -86,7 +86,7 @@ SITIOS = ("APA PsycNET",)
 # Finanzas Argentina: solo medios económicos, temas de economía y plata, y del país.
 MEDIOS_FINANZAS = {"Ámbito", "Cronista", "La Nación", "Infobae", "iProfesional", "El Economista"}
 TEMA_FINANZAS = re.compile(r"d[oó]lar|\bpesos?\b|inflaci|\bipc\b|bcra|banco central|reservas|riesgo pa[ií]s|\bbonos?\b|\bacciones\b|merval|\btasas?\b|plazo fijo|mercados?\b|econ[oó]m|impuest|\barca\b|monotributo|ganancias|retenciones|export|import|\bdeuda\b|cr[eé]dito|tarjeta|\banses\b|jubil|salari|paritaria|tarifas?\b|aumentos?\b|inver|recaudaci|d[eé]ficit|super[aá]vit|\bfmi\b|cripto|alquiler|consumo|\bpbi\b|hipotec|billetera|bancos?\b|u[$]s|us[$]|vaca muerta|energ[ií]a|\bgas\b|petr[oó]leo|rebote|industria|empleo", re.I)
-AFUERA = re.compile(r"wall street|nvidia|bitcoin|d[oó]lar (a nivel )?global|\ba nivel global\b|\ben (panam[aá]|cuba|brasil|chile|m[eé]xico|colombia|per[uú]|uruguay|espa[nñ]a|venezuela|bolivia|paraguay|ecuador)\b", re.I)
+AFUERA = re.compile(r"\btrump\b|canadi?[ae]|destinos|wall street|nvidia|bitcoin|d[oó]lar (a nivel )?global|\ba nivel global\b|\ben (panam[aá]|cuba|brasil|chile|m[eé]xico|colombia|per[uú]|uruguay|espa[nñ]a|venezuela|bolivia|paraguay|ecuador)\b", re.I)
 RUTA_NO_FINANZAS = re.compile(r"/(campo|politica|ia|deportes)/", re.I)
 SECCIONES_SUELTAS = {"civil", "comercial", "penal", "laboral", "de interés laboral", "seguridad social", "tecnología"}
 PUBLICIDAD = re.compile(r"\b2\s?[x×]\s?1\b|cursos de verano", re.I)
