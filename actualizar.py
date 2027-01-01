@@ -72,6 +72,8 @@ def nombre_medio(medio):
 
 # Mundo: deportes, espectáculo y agendas que llegan mezclados en el cable de agencias.
 RUIDO_MUNDO = re.compile(r"^\(?previa\b|\bagenda gr[aá]fica\b|\bcampanadas\b|\bliga de b[eé]isbol\b|\bsimeone\b|\bfc barcelona\b|\bentrenamiento\b", re.I)
+# Psicología y Nutrición: fuera las notas de relleno del tipo "qué significa ... según la psicología".
+RELLENO = re.compile(r"seg[uú]n la psicolog|la psicolog[ií]a (dice|coincide)|payaso|huelga de hambre|guayabo", re.I)
 SECCIONES_SUELTAS = {"civil", "comercial", "penal", "laboral", "de interés laboral", "seguridad social", "tecnología"}
 PUBLICIDAD = re.compile(r"\b2\s?[x×]\s?1\b|cursos de verano", re.I)
 
@@ -80,6 +82,8 @@ def sobra(n):
     """Notas que no van en su sección."""
     s, t = n["seccion"], n["titulo"]
     if t.startswith("#") or (s == "mundo" and RUIDO_MUNDO.search(t)):
+        return True
+    if s in ("psicologia", "nutricion") and RELLENO.search(t):
         return True
     if s == "leyes":
         # Google News a veces manda el nombre de la sección ("Civil", "Laboral") como título.

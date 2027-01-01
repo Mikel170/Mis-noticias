@@ -6,8 +6,8 @@
     {"id": "leyes", "nombre": "Leyes", "max": 30, "horas": 96},
     {"id": "politica", "nombre": "Política", "max": 20},
     {"id": "mundo", "nombre": "Mundo", "max": 12, "max_por_medio": 5},
-    {"id": "psicologia", "nombre": "Psicología", "max": 20, "max_por_medio": 6, "horas": 96},
-    {"id": "nutricion", "nombre": "Nutrición", "max": 20, "max_por_medio": 6, "horas": 96},
+    {"id": "psicologia", "nombre": "Psicología", "max": 20, "max_por_medio": 6, "horas": 168},
+    {"id": "nutricion", "nombre": "Nutrición", "max": 20, "max_por_medio": 6, "horas": 168},
     {"id": "deportes", "nombre": "Deportes", "max": 20}
   ],
   "fuentes": [
@@ -29,6 +29,9 @@
     {"medio": "Google News", "seccion": "mundo", "buscar": "internacional geopolítica"},
     {"medio": "Google News", "seccion": "psicologia", "dias": 4, "buscar": "psicología OR \"salud mental\" OR psicoterapia OR neurociencia", "fija": true},
     {"medio": "Google News", "seccion": "nutricion", "dias": 4, "buscar": "nutrición OR nutricionista OR \"alimentación saludable\" OR \"nutrición deportiva\"", "fija": true},
+    {"medio": "Google News", "seccion": "psicologia", "dias": 7, "buscar": "site:theconversation.com psicología OR \"salud mental\" OR cerebro", "fija": true},
+    {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "site:theconversation.com nutrición OR alimentación OR dieta", "fija": true},
+    {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "estudio dieta salud OR proteínas OR obesidad OR \"alimentos ultraprocesados\""},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"River Plate\"", "fija": true, "tope": 10},
     {"medio": "La Página Millonaria", "seccion": "deportes", "url": "https://lapaginamillonaria.com/rss/feed", "fija": true, "tope": 6},
     {"medio": "Google News", "seccion": "deportes", "buscar": "\"selección argentina\" OR Libertadores OR \"Fórmula 1\""},
