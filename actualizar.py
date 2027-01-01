@@ -13,8 +13,14 @@ MODELO = os.environ.get("GEMINI_MODEL") or "gemini-3.8-flash"
 
 def bajar(url, datos=None, cabeceras=None, espera=20):
     h = {"User-Agent": "Mozilla/5.0 (MisNoticias; uso personal)", **(cabeceras or {})}
+    # "timeout" solo corta si el servidor deja de responder: también se limita la duración total.
+    limite, trozos = time.monotonic() + espera * 2, []
     with urllib.request.urlopen(urllib.request.Request(url, data=datos, headers=h), timeout=espera) as r:
-        return r.read()
+        while trozo := r.read1(65536):
+            trozos.append(trozo)
+            if time.monotonic() > limite:
+                raise TimeoutError("la descarga tardó demasiado")
+    return b"".join(trozos)
 
 
 def bajar_con_reintentos(url, intentos=3):
@@ -576,6 +582,8 @@ def analizar(secciones, ahora):
 def main():
     cfg = json.loads((RAIZ / "fuentes.json").read_text("utf-8"))
     ahora = datetime.now(AR)
+    paso = lambda t: print(f"[{datetime.now(AR):%H:%M:%S}] {t}", flush=True)  # para ver en el registro dónde se demora
+    paso("noticias")
     secciones, fallas = noticias(cfg, ahora)
     if not any(secciones.values()):
         raise SystemExit("No se pudo leer ninguna fuente: se conserva la versión anterior. " + "; ".join(fallas))
@@ -585,10 +593,15 @@ def main():
                and ("news.google.com" not in n["link"] or n["medio"] in nombres)]
     lista, destacadas = semana(secciones, previas, ahora)
     (RAIZ / "sitio" / "historial.json").write_text(json.dumps(lista, ensure_ascii=False), "utf-8")
+    paso("mercado")
     datos, f2 = mercado()
+    paso("análisis")
     analisis, f3 = analizar(secciones, ahora)
+    paso("acciones")
     bolsa, f4 = acciones(cfg, ahora)
+    paso("granos")
     cereales, f5 = granos(ahora)
+    paso("hacienda")
     novillo, f6 = hacienda(ahora, next((m["valor"] for m in datos if m["nombre"] == "Dólar Oficial"), None))
     f2 = f2 + f4 + f5 + f6
     fallas += f2 + ([f3] if f3 else [])
