@@ -387,20 +387,77 @@ def leer_inmag(texto):
     return sorted(filas.items())
 
 
+CATEGORIAS = (("NOVILLOS", "Novillos"), ("NOVILLITOS", "Novillitos"), ("VAQUILLONAS", "Vaquillonas"),
+              ("VACAS", "Vacas"), ("TOROS", "Toros"), ("MEJ", "MEJ"))
+MAG = "https://www.mercadoagroganadero.com.ar/dll/"
+
+
+def leer_categorias(texto):
+    """Precio promedio por kilo de cada categoría: suma de importes dividida por suma de kilos."""
+    plano = html.unescape(re.sub(r"<[^>]+>", " ", texto))
+    sumas = {}
+    for m in re.finditer(r"\b(NOVILLOS|NOVILLITOS|VAQUILLONAS|VACAS|TOROS|MEJ)\b[^$]{0,200}?\$\s*([\d.]+,\d{2})\s+([\d.]+)", plano):
+        importe, kilos = float(m[2].replace(".", "").replace(",", ".")), float(m[3].replace(".", ""))
+        a = sumas.setdefault(m[1], [0, 0])
+        a[0] += importe
+        a[1] += kilos
+    return {k: round(i / kg, 3) for k, (i, kg) in sumas.items() if kg}
+
+
+def categorias(filas, ahora, oficial):
+    """Novillo, vaca, vaquillona, etc. de la última rueda, comparados con la anterior, un mes, fin de año y un año."""
+    antes = lambda limite: next((f for f, _ in reversed(filas) if f <= limite), None)
+    dias = {"hoy": filas[-1][0], "ayer": filas[-2][0],
+            "mes": antes((ahora - timedelta(days=30)).date().isoformat()),
+            "anio": antes(f"{ahora.year - 1}-12-31"),
+            "doce": antes((ahora - timedelta(days=365)).date().isoformat())}
+    tablas = {}
+
+    def tabla(dia):
+        if dia not in tablas:
+            d = urllib.parse.quote("/".join(reversed(dia.split("-"))), safe="")
+            url = MAG + f"hacienda1.dll/haciinfo000502?txtFECHAINI={d}&txtFECHAFIN={d}&CP=&LISTADO=SI"
+            tablas[dia] = leer_categorias(bajar(url, espera=60).decode("latin-1"))
+        return tablas[dia]
+
+    t = {k: tabla(d) if d else {} for k, d in dias.items()}
+    lista = []
+    for clave_cat, nombre in CATEGORIAS:
+        precio = t["hoy"].get(clave_cat)
+        if not precio:
+            continue
+        previo = t["ayer"].get(clave_cat)
+        lista.append({"simbolo": nombre, "precio": precio, "dia": dias["hoy"], "usd": round(precio / oficial, 2) if oficial else None,
+                      "var": round((precio / previo - 1) * 100, 2) if previo else None,
+                      "mes": t["mes"].get(clave_cat), "anio": t["anio"].get(clave_cat), "doce": t["doce"].get(clave_cat), "serie": []})
+    if not lista:
+        raise ValueError("sin categorías")
+    return lista
+
+
 def hacienda(ahora, oficial):
     """Índice novillo (INMAG) del Mercado Agroganadero de Cañuelas, en pesos por kilo vivo."""
     d = lambda f: urllib.parse.quote(f.strftime("%d/%m/%Y"), safe="")
-    url = ("https://www.mercadoagroganadero.com.ar/dll/hacienda2.dll/haciinfo000011"
+    url = (MAG + "hacienda2.dll/haciinfo000011"
            f"?txtFECHAINI={d(ahora - timedelta(days=430))}&txtFECHAFIN={d(ahora)}&CP=&LISTADO=SI")
     try:
         filas = leer_inmag(bajar(url, espera=60).decode("latin-1"))
         if len(filas) < 30:
             raise ValueError("sin precios")
         dia, precio = filas[-1]
-        return {"lista": [{**referencias(filas, ahora, paso=1), "simbolo": "Novillo", "precio": precio, "dia": dia,
-                           "usd": round(precio / oficial, 2) if oficial else None,
-                           "var": round((precio / filas[-2][1] - 1) * 100, 2),
-                           "serie": [{"fecha": f, "v": v} for f, v in filas[-250:]]}]}, []
+        novillo = {**referencias(filas, ahora, paso=1), "simbolo": "Índice Novillo", "precio": precio, "dia": dia,
+                   "usd": round(precio / oficial, 2) if oficial else None,
+                   "var": round((precio / filas[-2][1] - 1) * 100, 2),
+                   "serie": [{"fecha": f, "v": v} for f, v in filas[-250:]]}
+        # Las categorías se piden solo cuando hay una rueda nueva (o es la de hoy, que todavía puede cambiar).
+        guardado = (publicado("data.json") or {}).get("hacienda") or {}
+        por_categoria, fallas = guardado.get("categorias") or [], []
+        if not por_categoria or por_categoria[0]["dia"] != dia or dia == ahora.date().isoformat():
+            try:
+                por_categoria = categorias(filas, ahora, oficial)
+            except Exception as e:
+                fallas = [f"Categorías de hacienda: {type(e).__name__}"]
+        return {"lista": [novillo], "categorias": por_categoria}, fallas
     except Exception as e:
         return (publicado("data.json") or {}).get("hacienda") or {"lista": []}, [f"Precio de hacienda: {type(e).__name__}"]
 
