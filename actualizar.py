@@ -113,7 +113,7 @@ def sobra(n):
         return True
     if s == "psicologia" and re.search(r"pirotecnia|medicaid|factur[oó]|temas del d[ií]a|usuarios atacan|futbol|\(ja[eé]n\)|los psic[oó]logos coinciden|la psicolog[ií]a (afirma|dice|asegura|revela|explica)|hor[oó]scopo|signo del zod", t, re.I):
         return True
-    if s == "psicologia" and "original" not in n and n.get("medio") not in {"PsyPost", "Science Daily"} and not TEMA_PSICO.search(t):
+    if s == "psicologia" and "original" not in n and n.get("medio") not in MEDIOS_EN_INGLES and not TEMA_PSICO.search(t):
         return True
     if s == "finanzas":
         return (n.get("medio") not in MEDIOS_FINANZAS or bool(RUTA_NO_FINANZAS.search(n["link"]))
@@ -167,6 +167,9 @@ def leer_feed(f, confiables=()):
         if not titulo or not link.startswith(("http://", "https://")) or d is None or es_ruido(titulo, link):
             continue
         if f.get("solo") and not any(parte in link for parte in f["solo"]):
+            continue
+        # Canales generales: solo entran las notas del tema pedido.
+        if f.get("tema") and not re.search(f["tema"], limpiar(c.get("title")) + " " + limpiar(c.get("description") or c.get("summary")), re.I):
             continue
         medio, resumen = f["medio"], limpiar(c.get("description") or c.get("summary"))[:280]
         if medio == "Google News":
@@ -592,7 +595,8 @@ def gemini(pedido, llave):
 
 
 MEDIOS_EN_INGLES = {"New York Times", "CNBC", "PsyPost", "Science Daily", "BJSM", "Examine.com",
-                    "Stronger by Science", "Nutrients (MDPI)", "Medical Xpress"}
+                    "Stronger by Science", "Nutrients (MDPI)", "Medical Xpress",
+                    "NPR", "STAT", "Scientific American"}
 HORAS_ENTRE_TRADUCCIONES = 2     # para no agotar el cupo gratis que también usa el análisis
 
 
