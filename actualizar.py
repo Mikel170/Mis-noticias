@@ -108,6 +108,8 @@ def sobra(n):
         return True
     if s in ("psicologia", "nutricion") and (RELLENO.search(t) or NO_ES_NOTA.search(t) or t == "BPS" or n.get("medio") in SITIOS):
         return True
+    if s == "psicologia" and re.search(r"pirotecnia|medicaid|factur[oó]|la psicolog[ií]a (afirma|dice|asegura|revela|explica)|hor[oó]scopo|signo del zod", t, re.I):
+        return True
     if s == "finanzas":
         return (n.get("medio") not in MEDIOS_FINANZAS or bool(RUTA_NO_FINANZAS.search(n["link"]))
                 or (bool(AFUERA.search(t)) and "argentin" not in t.lower())
