@@ -47,6 +47,7 @@ article.top{border-left-width:8px;padding:18px 44px 18px 16px}article.top .tit{f
 .oficiales{margin-bottom:14px}
 .fichas{margin:12px 0}#vista>.fila input{width:220px}
 .campo{display:flex;flex-direction:column;font-size:.8rem;color:var(--mu);gap:3px}.calc{margin-bottom:14px}.calc>.fila{margin:8px 0;align-items:flex-end}.calc .fila input{width:150px}
+textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%;box-sizing:border-box;margin:8px 0;display:block}.calc select{max-width:100%}
 .vermas{width:100%;margin-bottom:8px;font-weight:600;color:var(--c)}
 .mas{display:inline-block;color:var(--c);font-weight:600;text-decoration:none;margin-top:2px}
 header,#barra,#ajustes,main{position:relative;z-index:1}
@@ -318,6 +319,43 @@ const cFeria = el("div", null, "fila"); cFeria.append(campo("Feria de invierno: 
 const cMas = el("div", null, "fila"); cMas.append(campo("Asueto o día inhábil", cExtra), cSumar, cLista);
 calc.append(cForm, cRes, cFeria, cMas, el("p", "Orientativa: no reemplaza el control del expediente. Cuenta desde el día siguiente a la fecha que ingresás (poné el día en que quedó notificado, no el del envío). No sirve para plazos corridos ni de prescripción. Los feriados salen de la Ley 27.399 y no incluyen días turísticos ni asuetos que se decreten después: confirmalos con el TSJ o la CSJN.", "mu"));
 misInhabiles();
+/* ---------- armador de consultas para una IA (no envía nada: solo arma el texto) ---------- */
+const TAREAS = {
+  "Explicar un tema para estudiar": "Explicame el tema de forma ordenada: concepto, requisitos, efectos, un ejemplo y las discusiones doctrinarias principales.",
+  "Prepararme para un oral": "Haceme de a una las preguntas que podría hacer un tribunal examinador, esperá mi respuesta y corregila.",
+  "Resumir un fallo": "Resumí el fallo que pego abajo: hechos, cuestión a resolver, decisión, fundamentos, disidencias y qué regla deja.",
+  "Analizar un caso": "Analizá el caso: hechos relevantes, problema jurídico, normas aplicables, aplicación a los hechos, argumentos de cada parte y conclusión.",
+  "Buscar normas aplicables": "Indicá qué normas se aplican, con artículo, y cómo verificar que siguen vigentes.",
+  "Borrador de un escrito": "Redactá un borrador del escrito, con la estructura que exige el código de procedimiento que corresponda. Dejá entre corchetes los datos que falten.",
+};
+const REGLAS = [
+  "Citá cada norma con número y artículo.",
+  "No inventes fallos, autores ni artículos: si no estás seguro de una cita, decilo y marcala «a verificar».",
+  "Separá lo que dice la norma de lo que es doctrina, jurisprudencia o tu opinión.",
+  "Si la norma pudo haber cambiado, avisalo.",
+  "Si te falta un dato para responder bien, preguntámelo antes.",
+  "Terminá con una lista de lo que tengo que verificar en InfoLEG, SAIJ o el Boletín Oficial.",
+];
+const arm = el("details", null, "dia calc"); arm.append(el("summary", "🤖 Armador de consultas para IA"));
+const aTarea = el("select"), aMateria = el("select"), aFuero = el("select"), aTexto = el("textarea"), aSalida = el("textarea"), aAviso = el("div", null, "mu"), aRes = el("div");
+for (const t of Object.keys(TAREAS)) aTarea.add(new Option(t, t));
+for (const m of Object.keys(MATERIAS)) aMateria.add(new Option(m, m));
+for (const j of ["Provincia de Córdoba", "Nación y fuero federal"]) aFuero.add(new Option(j, j));
+aTexto.rows = 5; aTexto.placeholder = "Tema, hechos o texto del fallo. Sin nombres, DNI ni datos de expedientes reales."; aSalida.rows = 10; aSalida.readOnly = true; aRes.hidden = true;
+const aArmar = el("button", "Armar consulta"), aCopiar = el("button", "Copiar"); aArmar.type = aCopiar.type = "button";
+aArmar.onclick = () => {
+  const texto = aTexto.value.trim();
+  if (!texto) { aAviso.textContent = "Escribí el tema o los hechos."; aRes.hidden = true; return; }
+  aAviso.textContent = /\d{2}\.?\d{3}\.?\d{3}/.test(texto) ? "⚠︎ Parece que hay un DNI o CUIT. Sacalo antes de pegar esto en una IA." : "";
+  aSalida.value = "Actuá como asistente jurídico de derecho argentino. Soy estudiante o profesional del derecho.\nJurisdicción: " + aFuero.value + ".\nMateria: " + aMateria.value + ".\n\nTarea: " + TAREAS[aTarea.value] + "\n\nReglas:\n- " + REGLAS.join("\n- ") + "\n\nDatos:\n" + texto;
+  aRes.hidden = false; aCopiar.textContent = "Copiar";
+};
+aCopiar.onclick = () => navigator.clipboard.writeText(aSalida.value).then(() => aCopiar.textContent = "✓ Copiado").catch(() => { aSalida.select(); aCopiar.textContent = "Copialo a mano"; });
+const aOpciones = el("div", null, "fila"); aOpciones.append(campo("Qué necesitás", aTarea), campo("Materia", aMateria), campo("Jurisdicción", aFuero));
+const aAbrir = el("div", null, "fila"); aAbrir.append(aCopiar);
+for (const [nombre, url] of [["Claude","https://claude.ai/new"], ["Gemini","https://gemini.google.com/app"], ["NotebookLM","https://notebooklm.google.com/"]]) { const a = el("a", nombre + " ↗", "oficial"); a.href = url; a.target = "_blank"; a.rel = "noopener"; aAbrir.append(a); }
+aRes.append(aSalida, aAbrir);
+arm.append(aOpciones, aTexto, aArmar, aAviso, aRes, el("p", "La página no envía ni guarda lo que escribís: solo arma el texto para que lo pegues donde quieras. Una IA puede inventar citas; verificalas siempre.", "mu"));
 function porDias(sec) {
   const grupos = new Map();
   for (const n of delMedio(todasDe(sec)).filter(delAmbito).filter(deMateria)) {
@@ -588,12 +626,12 @@ function dibujar() {
       const oficiales = el("details"); oficiales.open = false; oficiales.className = "dia oficiales"; oficiales.append(el("summary", "Fuentes oficiales"));
       for (const [grupo, lista] of [
         ["Córdoba", [["Poder Judicial y TSJ","https://www.justiciacordoba.gob.ar/"], ["Boletín Oficial de Córdoba","https://boletinoficial.cba.gov.ar/"], ["Colegio de Abogados","https://abogado.org.ar/"]]],
-        ["Nación", [["Poder Judicial de la Nación","https://www.pjn.gov.ar/"], ["Portal PJN (con usuario)","https://portalpjn.pjn.gov.ar/"], ["Corte Suprema (CSJN)","https://www.csjn.gov.ar/"], ["Fallos de la Corte","https://sjconsulta.csjn.gov.ar/"], ["Boletín Oficial","https://www.boletinoficial.gob.ar/"], ["InfoLEG","https://www.infoleg.gob.ar/"], ["SAIJ","https://www.saij.gob.ar/"]]]]) {
+        ["Nación", [["Poder Judicial de la Nación","https://www.pjn.gov.ar/"], ["Portal PJN (con usuario)","https://portalpjn.pjn.gov.ar/"], ["Centro de Información Judicial","https://www.cij.gov.ar/"], ["Fiscales (MPF)","https://www.fiscales.gob.ar/"], ["Defensoría (MPD)","https://www.mpd.gov.ar/"], ["Corte Suprema (CSJN)","https://www.csjn.gov.ar/"], ["Fallos de la Corte","https://sjconsulta.csjn.gov.ar/"], ["Boletín Oficial","https://www.boletinoficial.gob.ar/"], ["InfoLEG","https://www.infoleg.gob.ar/"], ["SAIJ","https://www.saij.gob.ar/"]]]]) {
         const fila = el("div", null, "fila");
         for (const [nombre, url] of lista) { const a = el("a", nombre + " ↗", "oficial"); a.href = url; a.target = "_blank"; a.rel = "noopener"; fila.append(a); }
         oficiales.append(el("p", grupo, "mu"), fila);
       }
-      v.append(oficiales, calc);
+      v.append(oficiales, calc, arm);
       const botones = el("div", null, "fila");
       for (const [k, t] of [["","Todas"], ["cordoba","Córdoba"], ["nacion","Nación y resto"]]) {
         const b = el("button", t, ambito === k ? "on" : ""); b.type = "button"; b.onclick = () => { ambito = k; dibujar(); }; botones.append(b);
@@ -628,7 +666,7 @@ function dibujar() {
   }
   fotos(!q && id === "portada");
   ajustarFotos();
-  if (conversor.contains(foco) || buscador.contains(foco) || calc.contains(foco) || formTemas.contains(foco)) foco.focus();
+  if (conversor.contains(foco) || buscador.contains(foco) || calc.contains(foco) || arm.contains(foco) || formTemas.contains(foco)) foco.focus();
 }
 
 /* ---------- fotos históricas (dominio público, Wikimedia Commons) ---------- */
