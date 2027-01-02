@@ -99,6 +99,9 @@ FECHA_NO_CONFIABLE = {"Diario Judicial", "BJSM", "Examine.com", "American Psycho
                       "Sistema Argentino de Información Jurídica (SAIJ)"}
 
 
+TEMA_PSICO = re.compile(r"psic|salud mental|ansiedad|depre|terapia|neuroc|cerebr|emoci|estr[eé]s|psiquiat|conduct|autoestima|memoria|personalidad|suicid|adicci|autis|tdah|duelo|bienestar|fatiga|bater[ií]a social", re.I)
+
+
 def sobra(n):
     """Notas que no van en su sección."""
     s, t = n["seccion"], n["titulo"]
@@ -108,7 +111,9 @@ def sobra(n):
         return True
     if s in ("psicologia", "nutricion") and (RELLENO.search(t) or NO_ES_NOTA.search(t) or t == "BPS" or n.get("medio") in SITIOS):
         return True
-    if s == "psicologia" and re.search(r"pirotecnia|medicaid|factur[oó]|la psicolog[ií]a (afirma|dice|asegura|revela|explica)|hor[oó]scopo|signo del zod", t, re.I):
+    if s == "psicologia" and re.search(r"pirotecnia|medicaid|factur[oó]|temas del d[ií]a|usuarios atacan|futbol|\(ja[eé]n\)|los psic[oó]logos coinciden|la psicolog[ií]a (afirma|dice|asegura|revela|explica)|hor[oó]scopo|signo del zod", t, re.I):
+        return True
+    if s == "psicologia" and "original" not in n and n.get("medio") not in {"PsyPost", "Science Daily"} and not TEMA_PSICO.search(t):
         return True
     if s == "finanzas":
         return (n.get("medio") not in MEDIOS_FINANZAS or bool(RUTA_NO_FINANZAS.search(n["link"]))
