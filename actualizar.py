@@ -148,6 +148,21 @@ def confiable(url, dominios):
     return any(d == x or d.endswith("." + x) for x in dominios)
 
 
+def imagen_de(item):
+    """La foto que el propio medio publica en su canal, si la hay (solo https)."""
+    for h in item.iter():
+        k, url = h.tag.split("}")[-1], h.get("url") or ""
+        if k in ("content", "thumbnail", "enclosure") and url.startswith("https://"):
+            if k == "thumbnail" or h.get("medium") == "image" or (h.get("type") or "").startswith("image") or re.search(r"\.(jpe?g|png|webp)(\?|$)", url, re.I):
+                return url
+    for h in item:
+        if h.tag.split("}")[-1] in ("encoded", "description", "content", "summary"):
+            m = re.search(r"<img[^>]+src=[\"'](https://[^\"']+\.(?:jpe?g|png|webp)[^\"']*)", h.text or "", re.I)
+            if m:
+                return html.unescape(m.group(1))
+    return ""
+
+
 def leer_feed(f, confiables=()):
     region = {"hl": "en-US", "gl": "US", "ceid": "US:en"} if f.get("idioma") == "en" else {"hl": "es-419", "gl": "AR", "ceid": "AR:es-419"}
     url = f.get("url") or ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
@@ -181,7 +196,8 @@ def leer_feed(f, confiables=()):
             resumen = ""
         sec = seccion_por_url(link) if f["seccion"] == "auto" else f["seccion"]
         if sec:
-            yield {**({"fija": True} if f.get("fija") else {}), "titulo": titulo, "link": link, "medio": medio, "resumen": resumen,
+            foto = imagen_de(it)
+            yield {**({"fija": True} if f.get("fija") else {}), **({"imagen": foto} if foto else {}), "titulo": titulo, "link": link, "medio": medio, "resumen": resumen,
                    "seccion": sec, "fecha": d.astimezone(AR).isoformat()}
 
 
