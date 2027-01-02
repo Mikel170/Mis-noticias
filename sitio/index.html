@@ -46,6 +46,7 @@ article.top{border-left-width:8px;padding:18px 44px 18px 16px}article.top .tit{f
 .oficial{display:inline-block;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--c);font-weight:600;font-size:.9rem;text-decoration:none}
 .oficiales{margin-bottom:14px}
 .fichas{margin:12px 0}#vista>.fila input{width:220px}
+.campo{display:flex;flex-direction:column;font-size:.8rem;color:var(--mu);gap:3px}.calc{margin-bottom:14px}.calc>.fila{margin:8px 0;align-items:flex-end}.calc .fila input{width:150px}
 .vermas{width:100%;margin-bottom:8px;font-weight:600;color:var(--c)}
 .mas{display:inline-block;color:var(--c);font-weight:600;text-decoration:none;margin-top:2px}
 header,#barra,#ajustes,main{position:relative;z-index:1}
@@ -247,9 +248,79 @@ function todasDe(sec) {
 let ambito = "";
 const DE_CORDOBA = /c[oó]rdoba|cordobes|r[ií]o cuarto|villa mar[ií]a|villa carlos paz|san francisco|\bTSJ\b/i;
 const delAmbito = n => n.seccion !== "leyes" || !ambito || DE_CORDOBA.test(n.titulo + " " + (n.resumen || "")) === (ambito === "cordoba");
+/* ---------- materias ---------- */
+let materia = "";
+const MATERIAS = {
+  "Laboral": /laboral|trabaj|despid|sindic|gremi|paritaria|salari|\bart\b|riesgos del trabajo/i,
+  "Civil y comercial": /civil|comercial|contrat|da[ñn]os|alquiler|consumidor|quiebra|concurso preventivo|sociedad|sucesi|seguro|asegura|indemniz/i,
+  "Penal": /penal|delito|fiscal[ií]?a?\b|imputad|condena|prisi[oó]n|detenid|asesin|estafa|lavado|narco|casaci[oó]n|juicio por jurados/i,
+  "Familia": /famili|alimentos|adopci|divorcio|filiaci|violencia de g[eé]nero|ni[ñn]ez|adolescen|cuidado personal/i,
+  "Previsional": /jubila|previsional|anses|pensi[oó]n|movilidad|asignaciones/i,
+  "Tributario": /impuest|tributa|\barca\b|\bafip\b|monotributo|ganancias|\biva\b|aduan|rentas/i,
+  "Constitucional y administrativo": /constitucion|amparo|corte suprema|\bdecreto|\bdnu\b|contencioso|congreso|legislatura|bolet[ií]n oficial|ministerio/i,
+};
+const deMateria = n => n.seccion !== "leyes" || !materia || MATERIAS[materia].test(n.titulo + " " + (n.resumen || ""));
+
+/* ---------- calculadora de plazos en días hábiles (solo 2027) ---------- */
+// Feriados de la Ley 27.399; los trasladables, corridos al lunes según la regla de esa ley.
+const FERIADOS = {"2027-01-01":"Año Nuevo","2027-02-08":"Carnaval","2027-02-09":"Carnaval","2027-03-24":"Día de la Memoria","2027-03-26":"Viernes Santo","2027-04-02":"Malvinas","2027-05-01":"Día del Trabajador","2027-05-25":"Revolución de Mayo","2027-06-20":"Día de la Bandera","2027-06-21":"Güemes (trasladado)","2027-07-09":"Independencia","2027-08-16":"San Martín (trasladado)","2027-10-11":"Diversidad Cultural (trasladado)","2027-12-08":"Inmaculada Concepción","2027-12-25":"Navidad"};
+const dmy = f => f.split("-").reverse().join("/");
+const calc = el("details", null, "dia calc"); calc.append(el("summary", "🗓️ Calculadora de plazos (días hábiles, 2027)"));
+const cFecha = el("input"), cDias = el("input"), cFuero = el("select"), jDesde = el("input"), jHasta = el("input"), cExtra = el("input"), cRes = el("div"), cLista = el("div");
+cFecha.type = jDesde.type = jHasta.type = cExtra.type = "date"; cDias.type = "number"; cDias.min = "1"; cDias.max = "200"; cDias.value = "5";
+cFuero.add(new Option("Córdoba (provincial)", "cba")); cFuero.add(new Option("Nación y Federal", "nac"));
+let inhabiles = leer("inhabiles", []), feriaJulio = leer("feriajulio", ["", ""]);
+[jDesde.value, jHasta.value] = feriaJulio;
+const campo = (texto, x) => { const l = el("label", texto, "campo"); l.append(x); return l; };
+const cBoton = el("button", "Calcular"); cBoton.type = "button";
+const cSumar = el("button", "Agregar día inhábil"); cSumar.type = "button";
+cSumar.onclick = () => { if (!cExtra.value || inhabiles.includes(cExtra.value)) return; inhabiles = [...inhabiles, cExtra.value].sort(); guardar("inhabiles", inhabiles); cExtra.value = ""; misInhabiles(); calcular(); };
+function misInhabiles() {
+  cLista.replaceChildren(...inhabiles.map(f => { const b = el("button", "✕ " + dmy(f), "compartir"); b.type = "button"; b.onclick = () => { inhabiles = inhabiles.filter(x => x !== f); guardar("inhabiles", inhabiles); misInhabiles(); calcular(); }; return b; }));
+}
+function inhabil(f) {
+  const d = new Date(f + "T12:00:00Z").getUTCDay();
+  if (d === 0 || d === 6) return "fin de semana";
+  if (FERIADOS[f]) return "feriado: " + FERIADOS[f];
+  if (f.startsWith("2027-01")) return "feria de enero";
+  if (jDesde.value && jHasta.value && f >= jDesde.value && f <= jHasta.value) return "feria de invierno";
+  if (inhabiles.includes(f)) return "inhábil que agregaste";
+  return "";
+}
+function calcular() {
+  feriaJulio = [jDesde.value, jHasta.value]; guardar("feriajulio", feriaJulio);
+  const desde = cFecha.value, total = Number(cDias.value);
+  if (!desde) { cRes.replaceChildren(); return; }
+  const error = t => cRes.replaceChildren(el("p", t, "mu"));
+  if (!desde.startsWith("2027")) return error("Solo tengo cargado el calendario 2027.");
+  if (!Number.isInteger(total) || total < 1 || total > 200) return error("Escribí una cantidad de días entre 1 y 200.");
+  let f = desde, n = 0; const salteados = [];
+  while (n < total) {
+    const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); f = d.toISOString().slice(0, 10);
+    if (!f.startsWith("2027")) return error("El plazo pasa a 2028 y no tengo cargado ese calendario.");
+    const motivo = inhabil(f);
+    if (!motivo) n++; else if (motivo !== "fin de semana") salteados.push([f, motivo]);
+  }
+  const partes = [el("div", "Vence el " + new Date(f + "T12:00:00Z").toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"long", year:"numeric", timeZone:"UTC"}), "res")];
+  if (cFuero.value === "nac") partes.push(el("p", "En Nación y Federal, el art. 124 del CPCCN permite presentar el escrito dentro de las dos primeras horas de despacho del día hábil siguiente.", "mu"));
+  if (salteados.length) {
+    const grupos = new Map();
+    for (const [x, m] of salteados) grupos.set(m, [...(grupos.get(m) || []), x]);
+    partes.push(el("p", "No conté (además de sábados y domingos): " + [...grupos].map(([m, l]) => m + " (" + (l.length > 3 ? l.length + " días, del " + dmy(l[0]) + " al " + dmy(l.at(-1)) : l.map(dmy).join(", ")) + ")").join(" · "), "mu"));
+  }
+  if (desde <= "2027-03-25" && f >= "2027-03-25" && !inhabiles.includes("2027-03-25")) partes.push(el("p", "Ojo: el 25/03 (Jueves Santo) es día no laborable y acá lo conté como hábil. Si tu tribunal da asueto, agregalo.", "mu"));
+  if (f >= "2027-07-01" && desde <= "2027-07-31" && !(jDesde.value && jHasta.value)) partes.push(el("p", "⚠︎ El plazo toca julio y no cargaste la feria de invierno. Completala arriba o el resultado puede estar mal.", "mu"));
+  cRes.replaceChildren(...partes);
+}
+cBoton.onclick = calcular;
+const cForm = el("div", null, "fila"); cForm.append(campo("Notificado el", cFecha), campo("Días hábiles", cDias), campo("Jurisdicción", cFuero), cBoton);
+const cFeria = el("div", null, "fila"); cFeria.append(campo("Feria de invierno: desde", jDesde), campo("hasta", jHasta));
+const cMas = el("div", null, "fila"); cMas.append(campo("Asueto o día inhábil", cExtra), cSumar, cLista);
+calc.append(cForm, cRes, cFeria, cMas, el("p", "Orientativa: no reemplaza el control del expediente. Cuenta desde el día siguiente a la fecha que ingresás (poné el día en que quedó notificado, no el del envío). No sirve para plazos corridos ni de prescripción. Los feriados salen de la Ley 27.399 y no incluyen días turísticos ni asuetos que se decreten después: confirmalos con el TSJ o la CSJN.", "mu"));
+misInhabiles();
 function porDias(sec) {
   const grupos = new Map();
-  for (const n of delMedio(todasDe(sec)).filter(delAmbito)) {
+  for (const n of delMedio(todasDe(sec)).filter(delAmbito).filter(deMateria)) {
     const k = fechaLocal(n.fecha);
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(n);
@@ -514,20 +585,24 @@ function dibujar() {
     if (id === "agro") v.append(granos(), hacienda(), el("h2", "Noticias del agro"));
     if (id === "deportes") { v.append(futbol); cargarFutbol(); }
     if (id === "leyes") {
-      const oficiales = el("details"); oficiales.open = true; oficiales.className = "dia oficiales"; oficiales.append(el("summary", "Fuentes oficiales"));
+      const oficiales = el("details"); oficiales.open = false; oficiales.className = "dia oficiales"; oficiales.append(el("summary", "Fuentes oficiales"));
       for (const [grupo, lista] of [
-        ["Córdoba", [["Poder Judicial y TSJ","https://www.justiciacordoba.gob.ar/"], ["Boletín Oficial de Córdoba","https://boletinoficial.cba.gov.ar/"]]],
-        ["Nación", [["Corte Suprema (CSJN)","https://www.csjn.gov.ar/"], ["Fallos de la Corte","https://sjconsulta.csjn.gov.ar/"], ["Boletín Oficial","https://www.boletinoficial.gob.ar/"], ["InfoLEG","https://www.infoleg.gob.ar/"], ["SAIJ","https://www.saij.gob.ar/"]]]]) {
+        ["Córdoba", [["Poder Judicial y TSJ","https://www.justiciacordoba.gob.ar/"], ["Boletín Oficial de Córdoba","https://boletinoficial.cba.gov.ar/"], ["Colegio de Abogados","https://abogado.org.ar/"]]],
+        ["Nación", [["Poder Judicial de la Nación","https://www.pjn.gov.ar/"], ["Portal PJN (con usuario)","https://portalpjn.pjn.gov.ar/"], ["Corte Suprema (CSJN)","https://www.csjn.gov.ar/"], ["Fallos de la Corte","https://sjconsulta.csjn.gov.ar/"], ["Boletín Oficial","https://www.boletinoficial.gob.ar/"], ["InfoLEG","https://www.infoleg.gob.ar/"], ["SAIJ","https://www.saij.gob.ar/"]]]]) {
         const fila = el("div", null, "fila");
         for (const [nombre, url] of lista) { const a = el("a", nombre + " ↗", "oficial"); a.href = url; a.target = "_blank"; a.rel = "noopener"; fila.append(a); }
         oficiales.append(el("p", grupo, "mu"), fila);
       }
-      v.append(oficiales);
+      v.append(oficiales, calc);
       const botones = el("div", null, "fila");
       for (const [k, t] of [["","Todas"], ["cordoba","Córdoba"], ["nacion","Nación y resto"]]) {
         const b = el("button", t, ambito === k ? "on" : ""); b.type = "button"; b.onclick = () => { ambito = k; dibujar(); }; botones.append(b);
       }
-      v.append(botones, el("p", "La separación es automática, por las palabras del título y el resumen.", "mu"));
+      const temasLey = el("div", null, "fila fichas");
+      for (const m of ["", ...Object.keys(MATERIAS)]) {
+        const b = el("button", m || "Todas las materias", materia === m ? "on" : ""); b.type = "button"; b.onclick = () => { materia = m; dibujar(); }; temasLey.append(b);
+      }
+      v.append(botones, temasLey, el("p", "La separación por lugar y materia es automática, por las palabras del título y el resumen: puede fallar.", "mu"));
     }
     v.append(...porDias(actual));
   } else {
@@ -553,7 +628,7 @@ function dibujar() {
   }
   fotos(!q && id === "portada");
   ajustarFotos();
-  if (conversor.contains(foco) || buscador.contains(foco) || formTemas.contains(foco)) foco.focus();
+  if (conversor.contains(foco) || buscador.contains(foco) || calc.contains(foco) || formTemas.contains(foco)) foco.focus();
 }
 
 /* ---------- fotos históricas (dominio público, Wikimedia Commons) ---------- */
