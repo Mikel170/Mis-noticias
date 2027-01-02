@@ -50,7 +50,6 @@
     {"medio": "Google News", "seccion": "psicologia", "dias": 4, "buscar": "psicólogo OR psicóloga ansiedad OR depresión OR terapia OR autoestima", "fija": true, "tope": 7},
     {"medio": "NPR", "seccion": "psicologia", "url": "https://feeds.npr.org/1029/rss.xml", "tema": "mental|psycholog|psychiatr|anxi|depress|therap|brain|neuro|emotion|stress|behavio|autis|adhd|addict|suicid|lonel|memory", "fija": true, "tope": 4},
     {"medio": "New York Times", "seccion": "psicologia", "url": "https://rss.nytimes.com/services/xml/rss/nyt/Well.xml", "tema": "mental|psycholog|psychiatr|anxi|depress|therap|brain|neuro|emotion|stress|behavio|autis|adhd|addict|suicid|lonel|memory", "fija": true, "tope": 4},
-    {"medio": "STAT", "seccion": "psicologia", "url": "https://www.statnews.com/category/mental-health/feed/", "tema": "mental|psycholog|psychiatr|anxi|depress|therap|brain|neuro|emotion|stress|behavio|autis|adhd|addict|suicid|lonel|memory", "fija": true, "tope": 4},
     {"medio": "Scientific American", "seccion": "psicologia", "url": "https://www.scientificamerican.com/platform/syndication/rss/", "tema": "mental|psycholog|psychiatr|anxi|depress|therap|brain|neuro|emotion|stress|behavio|autis|adhd|addict|suicid|lonel|memory", "fija": true, "tope": 4},
     {"medio": "PsyPost", "seccion": "psicologia", "url": "https://www.psypost.org/feed/", "fija": true, "tope": 5},
     {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/?paged=2", "fija": true, "solo": ["/leyes-y-comentarios/", "/justicia/"]},

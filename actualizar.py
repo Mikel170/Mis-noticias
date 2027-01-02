@@ -169,7 +169,7 @@ def leer_feed(f, confiables=()):
         if f.get("solo") and not any(parte in link for parte in f["solo"]):
             continue
         # Canales generales: solo entran las notas del tema pedido.
-        if f.get("tema") and not re.search(f["tema"], limpiar(c.get("title")) + " " + limpiar(c.get("description") or c.get("summary")), re.I):
+        if f.get("tema") and not re.search(f["tema"], limpiar(c.get("title")), re.I):
             continue
         medio, resumen = f["medio"], limpiar(c.get("description") or c.get("summary"))[:280]
         if medio == "Google News":
