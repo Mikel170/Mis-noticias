@@ -195,7 +195,7 @@ def noticias(cfg, ahora):
     for f in cfg["fuentes"]:
         try:
             items = list(leer_feed(f, cfg.get("confiables", ())))
-            if not items:
+            if not items and not f.get("tema"):  # un canal filtrado puede quedar vacío sin estar caído
                 fallas.append(f"{f['medio']} ({f['seccion']}): sin noticias")
             if f.get("tope"):  # para que un solo buscador no llene la sección
                 items = sorted(items, key=lambda n: datetime.fromisoformat(n["fecha"]), reverse=True)[:f["tope"]]
