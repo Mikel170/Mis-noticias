@@ -907,7 +907,7 @@ function avisoRed() {
 }
 addEventListener("online", () => { avisoRed(); cargar(); cargarMonedas(); cargarInflacion(); });
 addEventListener("offline", avisoRed);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { cargar(); cargarMonedas(); cargarInflacion(); }).catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ---------- controles ---------- */
 function ajustes() {
@@ -940,15 +940,33 @@ $("refrescar").onclick = async () => {
 $("buscar").addEventListener("input", dibujar);
 $("medio").addEventListener("change", dibujar);
 
-async function cargar() {
-  try { datos = await traer("data.json?" + Date.now()); }
-  catch { $("act").textContent = "No se pudieron cargar los datos. Probá de nuevo en unos minutos."; return false; }
-  try { anteriores = await traer("historial.json?" + Date.now()); } catch {}
+function pintar() {
   $("act").textContent = "Actualizado " + cuando(datos.actualizado);
   $("fallas").textContent = datos.fallas.length ? "No respondieron: " + datos.fallas.join(" · ") : "";
   medios(); ajustes(); dibujar(); avisoRed();
+}
+async function cargar() {
+  // Los dos archivos se piden a la vez; las noticias se muestran sin esperar al historial.
+  const historial = traer("historial.json?" + Date.now()).catch(() => null);
+  try { datos = await traer("data.json?" + Date.now()); }
+  catch {
+    $("act").textContent = datos ? "Sin actualizar: lo guardado es del " + cuando(datos.actualizado) : "No se pudieron cargar los datos. Probá de nuevo en unos minutos.";
+    return false;
+  }
+  pintar();
+  const h = await historial;
+  if (h) { anteriores = h; dibujar(); }
   return true;
 }
+// Al abrir, se muestra al instante lo último que quedó guardado mientras llega lo nuevo.
+async function mostrarGuardado() {
+  const leerCopia = async f => { const r = await caches.match(new URL(f, location.href).href.split(/[?#]/)[0]); return r ? r.json() : null; };
+  const [d, h] = await Promise.all([leerCopia("data.json"), leerCopia("historial.json")]);
+  if (!d || datos) return;
+  datos = d; if (h) anteriores = h;
+  pintar(); $("act").textContent += " · buscando novedades…";
+}
+if (window.caches) mostrarGuardado().catch(() => {});
 window.addEventListener("hashchange", () => { $("buscar").value = ""; dibujar(); scrollTo(0, 0); });
 cargar(); cargarMonedas(); cargarInflacion(); avisoRed();
 setInterval(() => { cargar(); cargarMonedas(); }, 5 * 60 * 1000);
