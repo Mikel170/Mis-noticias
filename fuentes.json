@@ -41,7 +41,6 @@
     {"medio": "Science Daily", "seccion": "nutricion", "url": "https://www.sciencedaily.com/rss/health_medicine/fitness.xml", "fija": true, "tope": 3},
     {"medio": "Stronger by Science", "seccion": "nutricion", "url": "https://www.strongerbyscience.com/feed/", "fija": true, "tope": 4},
     {"medio": "Nutrients (MDPI)", "seccion": "nutricion", "url": "https://www.mdpi.com/rss/journal/nutrients", "fija": true, "tope": 4},
-    {"medio": "Medical Xpress", "seccion": "nutricion", "url": "https://medicalxpress.com/rss-feed/health-news/overweight-obesity/", "fija": true, "tope": 4},
     {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "\"nutrición deportiva\" OR \"suplementos deportivos\" OR creatina OR \"masa muscular\" dieta", "fija": true, "tope": 8},
     {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "\"dieta mediterránea\" OR \"microbiota intestinal\" OR \"ayuno intermitente\" OR colesterol alimentación", "fija": true, "tope": 8},
     {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "nutricionista Córdoba OR \"Sociedad Argentina de Nutrición\" OR ANMAT alimentos", "fija": true, "tope": 8},

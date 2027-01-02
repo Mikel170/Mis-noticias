@@ -208,6 +208,7 @@ def noticias(cfg, ahora):
     for n in sorted(todas, key=lambda n: (bool(n.get("fija")), datetime.fromisoformat(n["fecha"])), reverse=True):
         k, s = clave(n["titulo"]), n["seccion"]
         n["medio"] = nombre_medio(n["medio"])
+        n["titulo"] = re.sub(r"^Nutrients, Vol\. \d+, Pages? [\d-]+: ", "", n["titulo"])
         if sobra(n) or k in vistas or s not in salida or not desde[s] <= datetime.fromisoformat(n["fecha"]) <= hasta:
             continue
         vistas.add(k)
