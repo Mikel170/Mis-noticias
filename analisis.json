@@ -1,56 +1,26 @@
 {
- "generado": "2027-01-01T18:06:52.476982-03:00",
+ "generado": "2027-01-02T09:31:14.353941-03:00",
  "temas": [
   {
-   "tema": "Ciberataque a Prisma Medios de Pago y bloqueo de tarjetas",
-   "que_paso": "Un acceso no autorizado en Prisma Medios de Pago obligó a los bancos a disponer bloqueos preventivos y gestionar el recambio sin costo de miles de tarjetas de crédito.",
-   "por_que_importa": "Afecta la operatividad del sistema financiero y obliga a los clientes a monitorear consumos no autorizados y verificar sus medios de pago para prevenir estafas.",
+   "tema": "Superávit comercial y demanda de divisas",
+   "que_paso": "En sus primeros tres años de gobierno, Javier Milei acumuló un superávit comercial superior a los USD 60.000 millones, y se prevé que en 2027 el comercio exterior genere un nuevo récord de divisas.",
+   "por_que_importa": "El debate radica en si estos dólares resultarán suficientes para abastecer una persistente demanda de dolarización.",
    "fuentes": [
     {
-     "medio": "La Nación",
-     "link": "https://www.lanacion.com.ar/economia/que-se-sabe-del-hackeo-que-obligo-a-bloquear-miles-de-tarjetas-de-credito-en-la-argentina-nid01012027/"
-    },
-    {
-     "medio": "Ámbito",
-     "link": "https://www.ambito.com/finanzas/ciberataque-prisma-que-se-sabe-del-hackeo-que-puso-alerta-al-sistema-financiero-n6361718"
-    },
-    {
-     "medio": "La Nación",
-     "link": "https://www.lanacion.com.ar/economia/que-deben-hacer-los-afectados-por-el-ciberataque-que-bloqueo-miles-de-tarjetas-de-credito-en-la-nid01012027/"
+     "medio": "Infobae",
+     "link": "https://www.infobae.com/economia/2027/01/02/en-2027-el-comercio-exterior-volvera-a-generar-un-record-de-dolares-aunque-la-cuestion-es-si-seran-suficientes/"
     }
    ]
   },
   {
-   "tema": "Nuevo techo para las bandas del dólar en enero",
-   "que_paso": "El esquema de bandas cambiarias elevó el techo del tipo de cambio mayorista hasta los $2.061,39 hacia fines de enero tras haber cerrado 2026 en $1.628,80, mientras el dólar oficial cotizó a $1655 y el blue a $1715.",
-   "por_que_importa": "Establece el margen en el que la cotización puede oscilar sin que intervenga el Gobierno, determinando las expectativas de devaluación y la volatilidad cambiaria.",
+   "tema": "Vencimientos de deuda en moneda extranjera",
+   "que_paso": "El Gobierno enfrenta vencimientos en moneda extranjera calificados como considerables por el FMI, con un primer desembolso el 9 de enero, en un marco de debate donde Axel Kicillof sostuvo que la deuda no puede pagarse.",
+   "por_que_importa": "El cumplimiento de las obligaciones en dólares se da en pleno año electoral, donde se discute si las dificultades radican en el monto del pasivo o en el contexto macroeconómico.",
    "fuentes": [
     {
-     "medio": "La Nación",
-     "link": "https://www.lanacion.com.ar/economia/dolar/dolar-hoy-y-dolar-blue-en-vivo-a-cuanto-cotiza-el-oficial-y-cual-es-el-precio-del-paralelo-este-nid01012027/"
+     "medio": "Infobae",
+     "link": "https://www.infobae.com/opinion/2027/01/02/es-inexorable-el-default-de-la-deuda-externa/"
     },
-    {
-     "medio": "Ámbito",
-     "link": "https://www.ambito.com/finanzas/dolar-cuanto-puede-llegar-la-divisa-enero-que-intervenga-el-gobierno-la-demanda-record-noviembre-n6361700"
-    }
-   ]
-  },
-  {
-   "tema": "Entrada en vigencia de la baja gradual de retenciones al agro",
-   "que_paso": "Comenzó a aplicarse el esquema de reducción progresiva de derechos de exportación para la soja, el maíz, el sorgo y el girasol, con un costo fiscal estimado de u$s415 millones este año y u$s1.224 millones en 2028.",
-   "por_que_importa": "Modifica la ecuación de rentabilidad de las ventas del campo y al mismo tiempo implica un costo fiscal acumulado superior a u$s1.600 millones en dos años para el Estado.",
-   "fuentes": [
-    {
-     "medio": "Ámbito",
-     "link": "https://www.ambito.com/economia/arranca-la-baja-retenciones-gradual-el-campo-el-costo-fiscal-superara-los-us16-millones-dos-anos-n6361662"
-    }
-   ]
-  },
-  {
-   "tema": "Vencimientos considerables de deuda en dólares",
-   "que_paso": "El FMI advirtió que la Argentina afronta vencimientos en moneda extranjera considerables durante el año, con un primer desembolso programado para el 9 de enero.",
-   "por_que_importa": "Representa un desafío inmediato para el nivel de reservas y la solvencia financiera del Gobierno en el arranque del calendario anual.",
-   "fuentes": [
     {
      "medio": "Bloomberg Línea",
      "link": "https://www.bloomberglinea.com/latinoamerica/argentina/cuanta-deuda-en-dolares-debera-pagar-el-gobierno-de-milei-en-pleno-ano-electoral/"
@@ -58,13 +28,35 @@
    ]
   },
   {
-   "tema": "Actualización de tarifas y servicios en enero",
-   "que_paso": "Comenzaron a aplicarse incrementos en los valores de los servicios de energía, agua, transporte, peajes, medicina prepaga y alquileres.",
-   "por_que_importa": "Incide directamente sobre los costos fijos de las empresas y el presupuesto de las familias, marcando la pauta inflacionaria del comienzo de año.",
+   "tema": "Cuello de botella para las exportaciones de Vaca Muerta",
+   "que_paso": "Para sostener un salto exportador de u$s 3500 millones, Vaca Muerta requiere expandir su infraestructura en transporte, almacenamiento, equipos, servicios y capacidad de exportación.",
+   "por_que_importa": "El sector enfrenta un desafío de escala para evitar que los límites logísticos y operativos frenen la continuidad de su crecimiento.",
    "fuentes": [
     {
-     "medio": "La Nación",
-     "link": "https://www.lanacion.com.ar/economia/los-aumentos-establecidos-para-enero-del-2027-que-servicios-actualizan-su-valor-este-mes-nid01012027/"
+     "medio": "Cronista",
+     "link": "https://www.cronista.com/negocios/las-obras-clave-que-vaca-muerta-necesita-para-sostener-el-salto-exportador-de-us-3500-millones/"
+    }
+   ]
+  },
+  {
+   "tema": "Actividad económica y perspectivas de reactivación",
+   "que_paso": "Las proyecciones para el cuarto trimestre apuntan a un repunte que anticipa la salida de la recesión, pese a que el sector industrial no contribuyó a la recuperación y continúa sin reactivarse.",
+   "por_que_importa": "Marca una heterogeneidad en la economía, donde el fin del retroceso general convive con el estancamiento de ramas productivas clave.",
+   "fuentes": [
+    {
+     "medio": "Cronista",
+     "link": "https://www.cronista.com/economia-politica/los-indicadores-que-anticipan-el-fin-de-la-recesion-y-el-sector-que-no-levanta-cabeza/"
+    }
+   ]
+  },
+  {
+   "tema": "Balance del carry trade y rendimiento de instrumentos financieros",
+   "que_paso": "Durante 2026, las tasas superaron la cotización del dólar pero se ubicaron por debajo de la inflación, posicionando a los títulos ajustables por IPC y los plazos fijos UVA como las alternativas más rentables en contado con liquidación.",
+   "por_que_importa": "Condiciona las estrategias de inversión financiera ante el inicio de un período electoral señalado como la principal fuente de incertidumbre.",
+   "fuentes": [
+    {
+     "medio": "Infobae",
+     "link": "https://www.infobae.com/economia/2027/01/02/las-tasas-le-ganaron-al-dolar-en-2026-pero-perdieron-contra-la-inflacion-cuales-fueron-las-mejores-herramientas-de-carry-trade/"
     }
    ]
   }
