@@ -45,6 +45,7 @@ article.top{border-left-width:8px;padding:18px 44px 18px 16px}article.top .tit{f
 .dia>summary::before{content:"▸ ";color:var(--c)}.dia[open]>summary::before{content:"▾ "}
 .oficial{display:inline-block;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--c);font-weight:600;font-size:.9rem;text-decoration:none}
 .oficiales{margin-bottom:14px}
+.fichas{margin:12px 0}#vista>.fila input{width:220px}
 .vermas{width:100%;margin-bottom:8px;font-weight:600;color:var(--c)}
 .mas{display:inline-block;color:var(--c);font-weight:600;text-decoration:none;margin-top:2px}
 header,#barra,#ajustes,main{position:relative;z-index:1}
@@ -126,7 +127,7 @@ const leer = (k, def) => { try { return JSON.parse(localStorage.getItem("mn-" + 
 const guardar = (k, v) => { try { localStorage.setItem("mn-" + k, JSON.stringify(v)); } catch {} };
 const traer = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
 
-const COLORES = {portada:"#4f46e5", finanzas:"#0f8a5f", mundo_finanzas:"#1d6fd1", politica:"#8b3fc7", mundo:"#c2620c", deportes:"#d1334b", agro:"#5b8c2a", leyes:"#9a6a3a", psicologia:"#6d5bd0", nutricion:"#3f9142", inflacion:"#b4235a", acciones:"#2563eb", semana:"#0e7c86", guardadas:"#b8860b"};
+const COLORES = {portada:"#4f46e5", finanzas:"#0f8a5f", mundo_finanzas:"#1d6fd1", politica:"#8b3fc7", mundo:"#c2620c", deportes:"#d1334b", agro:"#5b8c2a", leyes:"#9a6a3a", psicologia:"#6d5bd0", nutricion:"#3f9142", inflacion:"#b4235a", acciones:"#2563eb", semana:"#0e7c86", temas:"#c2417a", guardadas:"#b8860b"};
 const abiertas = new Set(), historia = {};
 let datos, monedas = [], cotizacion = null, anteriores = [];
 const dias = {}, cuantas = {};
@@ -425,14 +426,63 @@ function analisis() {
   }
   return caja;
 }
+/* ---------- mis temas: palabras que seguís, guardadas en este navegador ---------- */
+let temas = leer("temas", []), temaElegido = "";
+const formTemas = el("div", null, "fila"), campoTema = el("input"), sumarTema = el("button", "Seguir");
+campoTema.placeholder = "Ej.: alquiler, Talleres"; campoTema.maxLength = 40; campoTema.setAttribute("aria-label", "Tema a seguir");
+sumarTema.type = "button"; formTemas.append(campoTema, sumarTema);
+function agregarTema(t) {
+  t = t.trim().replace(/\s+/g, " ");
+  if (t.length < 2) return;
+  if (!temas.some(x => plano(x) === plano(t))) { temas = [...temas, t]; guardar("temas", temas); }
+  temaElegido = ""; campoTema.value = ""; dibujar();
+}
+sumarTema.onclick = () => agregarTema(campoTema.value);
+campoTema.addEventListener("keydown", e => { if (e.key === "Enter") agregarTema(campoTema.value); });
+// Desde el comienzo de la palabra ("alquiler" encuentra "alquileres"); las siglas cortas, solo enteras.
+function trata(n, t) {
+  const p = plano(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("(^|[^a-z0-9])" + p + (p.length <= 3 ? "($|[^a-z0-9])" : "")).test(plano(n.titulo + " " + (n.resumen || "")));
+}
+function notasDeTemas(secciones, cuales) {
+  const m = new Map();
+  for (const n of [...anteriores, ...secciones.flatMap(s => s.noticias)]) if (cuales.some(t => trata(n, t))) m.set(n.link, n);
+  return delMedio([...m.values()]).sort((x, y) => new Date(y.fecha) - new Date(x.fecha));
+}
+function nuevasDeTemas(secciones) {
+  const c = temas.length ? notasDeTemas(secciones, temas).filter(esNueva).length : 0;
+  return c ? " (" + c + ")" : "";
+}
+function vistaTemas(secciones) {
+  const partes = [el("h2", "Mis temas"), el("p", "Escribí una palabra o un nombre y junto las noticias de todas las secciones que lo mencionan. Queda guardado solo en este navegador.", "mu"), formTemas];
+  if (!temas.length) {
+    const ideas = el("div", null, "fila");
+    for (const t of ["alquiler", "jubilaciones", "Córdoba", "dólar", "River", "Talleres"]) { const b = el("button", "+ " + t); b.type = "button"; b.onclick = () => agregarTema(t); ideas.append(b); }
+    return [...partes, el("p", "Algunas ideas:", "mu"), ideas];
+  }
+  const fichas = el("div", null, "fila fichas");
+  for (const t of ["", ...temas]) {
+    const b = el("button", (t || "Todos") + " · " + notasDeTemas(secciones, t ? [t] : temas).length, temaElegido === t ? "on" : ""); b.type = "button";
+    b.onclick = () => { temaElegido = t; dibujar(); }; fichas.append(b);
+  }
+  partes.push(fichas);
+  if (temaElegido) {
+    const quitar = el("button", "✕ Dejar de seguir «" + temaElegido + "»", "compartir"); quitar.type = "button";
+    quitar.onclick = () => { temas = temas.filter(x => x !== temaElegido); guardar("temas", temas); temaElegido = ""; dibujar(); };
+    partes.push(quitar);
+  }
+  const lista = notasDeTemas(secciones, temaElegido ? [temaElegido] : temas);
+  if (!lista.length) partes.push(el("p", "Todavía no hay noticias sobre esto en los últimos días."));
+  return [...partes, ...lista.slice(0, 40).map(n => nota(n)), ...(lista.length > 40 ? [el("p", "Se muestran las 40 más recientes de " + lista.length + ".", "mu")] : [])];
+}
 function dibujar() {
   if (!datos) return;
   const secciones = datos.secciones.filter(s => s.noticias.length);
   const h = location.hash.slice(1);
   const actual = secciones.find(s => s.id === h);
-  const id = actual ? actual.id : h === "guardadas" || h === "semana" || h === "inflacion" || h === "acciones" ? h : "portada";
+  const id = actual ? actual.id : h === "guardadas" || h === "temas" || h === "semana" || h === "inflacion" || h === "acciones" ? h : "portada";
   document.documentElement.style.setProperty("--c", COLORES[id] || COLORES.portada);
-  $("nav").replaceChildren(...[{id:"portada", nombre:"Portada"}, {id:"semana", nombre:"📅 La semana"}, ...secciones, {id:"acciones", nombre:"📊 Acciones"}, {id:"inflacion", nombre:"📈 Inflación"}, {id:"guardadas", nombre:"Guardadas (" + favoritas.length + ")"}].map(s => {
+  $("nav").replaceChildren(...[{id:"portada", nombre:"Portada"}, {id:"temas", nombre:"🔎 Mis temas" + nuevasDeTemas(secciones)}, {id:"semana", nombre:"📅 La semana"}, ...secciones, {id:"acciones", nombre:"📊 Acciones"}, {id:"inflacion", nombre:"📈 Inflación"}, {id:"guardadas", nombre:"Guardadas (" + favoritas.length + ")"}].map(s => {
     const l = el("a", conIcono(s), s.id === id ? "on" : ""); l.href = "#" + s.id; l.style.setProperty("--c", COLORES[s.id] || COLORES.portada); return l; }));
   const activa = $("nav").querySelector(".on");
   if (activa) $("nav").scrollLeft = activa.offsetLeft - ($("nav").clientWidth - activa.offsetWidth) / 2;
@@ -447,6 +497,8 @@ function dibujar() {
     v.append(el("h2", "Guardadas"), el("p", "Quedan solo en este navegador.", "mu"));
     const l = delMedio(favoritas);
     v.append(...(l.length ? l.map(n => nota(n)) : [el("p", "Tocá ☆ en una noticia para guardarla.")]));
+  } else if (id === "temas") {
+    v.append(...vistaTemas(secciones));
   } else if (id === "semana") {
     v.append(el("h2", "Lo más importante de la semana"), el("p", "Ordenado según cuántos medios distintos publicaron cada tema en los últimos 7 días. Es un criterio automático, no editorial.", "mu"));
     const l = (datos.semana || []).filter(n => !$("medio").value || n.medios.includes($("medio").value));
@@ -501,7 +553,7 @@ function dibujar() {
   }
   fotos(!q && id === "portada");
   ajustarFotos();
-  if (conversor.contains(foco) || buscador.contains(foco)) foco.focus();
+  if (conversor.contains(foco) || buscador.contains(foco) || formTemas.contains(foco)) foco.focus();
 }
 
 /* ---------- fotos históricas (dominio público, Wikimedia Commons) ---------- */
