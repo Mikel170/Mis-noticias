@@ -583,7 +583,8 @@ def gemini(pedido, llave):
     return json.loads("".join(p.get("text", "") for p in partes if not p.get("thought")))
 
 
-MEDIOS_EN_INGLES = {"New York Times", "CNBC", "PsyPost", "Science Daily", "BJSM", "Examine.com"}
+MEDIOS_EN_INGLES = {"New York Times", "CNBC", "PsyPost", "Science Daily", "BJSM", "Examine.com",
+                    "Stronger by Science", "Nutrients (MDPI)", "Medical Xpress"}
 HORAS_ENTRE_TRADUCCIONES = 2     # para no agotar el cupo gratis que también usa el análisis
 
 

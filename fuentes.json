@@ -7,7 +7,7 @@
     {"id": "politica", "nombre": "Política", "max": 20},
     {"id": "mundo", "nombre": "Mundo", "max": 12, "max_por_medio": 5},
     {"id": "psicologia", "nombre": "Psicología", "max": 20, "max_por_medio": 5, "horas": 720},
-    {"id": "nutricion", "nombre": "Nutrición", "max": 20, "max_por_medio": 5, "horas": 720},
+    {"id": "nutricion", "nombre": "Nutrición", "max": 40, "max_por_medio": 10, "horas": 720},
     {"id": "deportes", "nombre": "Deportes", "max": 20}
   ],
   "fuentes": [
@@ -37,6 +37,14 @@
     {"medio": "Google News", "seccion": "finanzas", "dias": 2, "buscar": "BCRA OR \"Banco Central\" Argentina", "fija": true, "tope": 6},
     {"medio": "El Economista", "seccion": "finanzas", "url": "https://eleconomista.com.ar/feed/", "fija": true, "tope": 5},
     {"medio": "Bloomberg Línea", "seccion": "mundo_finanzas", "url": "https://www.bloomberglinea.com/arc/outboundfeeds/rss.xml", "fija": true, "tope": 5},
+    {"medio": "Science Daily", "seccion": "nutricion", "url": "https://www.sciencedaily.com/rss/health_medicine/diet_and_weight_loss.xml", "fija": true, "tope": 3},
+    {"medio": "Science Daily", "seccion": "nutricion", "url": "https://www.sciencedaily.com/rss/health_medicine/fitness.xml", "fija": true, "tope": 3},
+    {"medio": "Stronger by Science", "seccion": "nutricion", "url": "https://www.strongerbyscience.com/feed/", "fija": true, "tope": 4},
+    {"medio": "Nutrients (MDPI)", "seccion": "nutricion", "url": "https://www.mdpi.com/rss/journal/nutrients", "fija": true, "tope": 4},
+    {"medio": "Medical Xpress", "seccion": "nutricion", "url": "https://medicalxpress.com/rss-feed/health-news/overweight-obesity/", "fija": true, "tope": 4},
+    {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "\"nutrición deportiva\" OR \"suplementos deportivos\" OR creatina OR \"masa muscular\" dieta", "fija": true, "tope": 8},
+    {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "\"dieta mediterránea\" OR \"microbiota intestinal\" OR \"ayuno intermitente\" OR colesterol alimentación", "fija": true, "tope": 8},
+    {"medio": "Google News", "seccion": "nutricion", "dias": 7, "buscar": "nutricionista Córdoba OR \"Sociedad Argentina de Nutrición\" OR ANMAT alimentos", "fija": true, "tope": 8},
     {"medio": "PsyPost", "seccion": "psicologia", "url": "https://www.psypost.org/feed/", "fija": true, "tope": 5},
     {"medio": "Comercio y Justicia", "seccion": "leyes", "url": "https://comercioyjusticia.info/feed/?paged=2", "fija": true, "solo": ["/leyes-y-comentarios/", "/justicia/"]},
     {"medio": "Infobae", "seccion": "leyes", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/judiciales/", "fija": true, "tope": 10},
